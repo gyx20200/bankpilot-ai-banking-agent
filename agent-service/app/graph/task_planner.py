@@ -51,6 +51,7 @@ class Task(BaseModel):
     aa_reason: str | None = None
     product_name: str | None = None
     units: str | None = None
+    new_limit: str | None = None
 
 
 class Draft(BaseModel):
@@ -238,7 +239,7 @@ def validate_plan(raw: dict, today: date | None = None, message: str | None = No
         # Parameters must match the registered task rather than just matching
         # the generic Task model. No account numbers, IDs or executor URLs here.
         for name in ("month", "year", "query", "target_name", "payee_name", "payee_phone", "remark", "amount",
-                     "aa_participants", "aa_mode", "aa_reason", "execute_at", "time_expression", "product_name", "units"):
+                     "aa_participants", "aa_mode", "aa_reason", "execute_at", "time_expression", "product_name", "units", "new_limit"):
             if name not in spec.required_params and name in task.model_fields_set:
                 raise PlannerError(f"任务 {task.type} 不接受参数 {name}。")
 
@@ -258,6 +259,13 @@ def validate_plan(raw: dict, today: date | None = None, message: str | None = No
                         draft.tasks,
                         "请在当前指令中明确指定财务体检月份，例如2026年10月。",
                     )
+
+        if task.type=='card_limit_increase':
+            if (not isinstance(task.new_limit,str) or
+                not re.fullmatch(r'[0-9]{1,6}(?:\.[0-9]{1,2})?',task.new_limit) or
+                message is None or
+                not re.search(r'(?<!\d)'+re.escape(task.new_limit)+r'\s*元',message)):
+                return _clarify(draft.tasks,'请在当前指令明确写出新上限，例如将模拟卡单笔限制提高到500元。')
 
         if task.type in ('investment_buy','investment_redeem'):
             if message is None or not task.product_name or task.product_name not in message:
@@ -400,6 +408,7 @@ def validate_plan(raw: dict, today: date | None = None, message: str | None = No
 
 
 TASK_PARAMETER_SCHEMAS = {
+    "new_limit": {"type":"string", "description":"从当前原话逐字摘录的新单笔限制金额数字（元），不能猜测"},
     "product_name": {"type":"string", "description":"必须从本次原话中逐字摘录的完整模拟理财产品名称"},
     "units": {"type":"string", "description":"用户本次原话中的数字份数，不要补小数或换算，如10份填10"},
 
@@ -562,6 +571,11 @@ async def plan_tasks(message: str, planner_context: PlannerContext | None = None
         "严禁猜测产品ID、份数、风险等级；理财写操作仅由受认证的理财中心审批，MCP仍只读。"
         "D14独立卡片中心：查询我的虚拟模拟卡/卡片限制请选择card_list；明确申请虚拟模拟银行卡请选择card_apply。"
         "card_apply只生成待审批申请，必须由用户在独立卡片中心确认，不能触发支付、授信、锁卡或挂失。"
+        "D15模拟虚拟卡控制：锁定我的模拟卡选择card_lock；解锁我的模拟卡选择card_unlock；"
+        "挂失我的模拟卡选择card_report_lost；将模拟卡单笔限制提高到500元选择card_limit_increase，"
+        "new_limit只填写当前原话的数字500（没有元单位），不得伪造数额。"
+        "这四项只规划任务；卡片归属由Java核验，写操作必须本人确认，解锁和提高上限必须提供OTP，"
+        "绝不在模型工具中提供OTP或执行卡片状态变化。"
         "D11支持以下可复用Agent Skills："
         "用户明确要求月度财务体检，或同时查询同一个月的收支和异常交易时，"
         "优先选择skill_monthly_finance_review，参数month必须来自当前消息明确指定的月份。"

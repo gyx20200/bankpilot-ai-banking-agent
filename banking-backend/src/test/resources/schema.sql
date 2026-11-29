@@ -1,6 +1,7 @@
 CREATE TABLE users (
   id BIGINT PRIMARY KEY,
-  display_name VARCHAR(80) NOT NULL
+  display_name VARCHAR(80) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
 );
 CREATE TABLE accounts (
   id BIGINT PRIMARY KEY,

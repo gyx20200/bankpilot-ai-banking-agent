@@ -34,6 +34,12 @@ def test_all_existing_business_tasks_are_registered():
         # D14 Virtual Cards
         "card_list",
         "card_apply",
+
+        # D15 Card Controls
+        "card_lock",
+        "card_unlock",
+        "card_report_lost",
+        "card_limit_increase",
     }
 
 
@@ -122,3 +128,26 @@ def test_d13_investment_required_parameters():
             "product_name",
             "units",
         }
+
+
+# D15 Card Controls
+
+def test_d15_card_control_tasks_are_high_risk():
+    tasks = (
+        "card_lock",
+        "card_unlock",
+        "card_report_lost",
+        "card_limit_increase",
+    )
+
+    for task_type in tasks:
+        spec = TASK_REGISTRY[task_type]
+
+        assert spec.risk_level == "HIGH"
+        assert spec.executor_key == "d15_card_control"
+
+
+def test_d15_card_limit_increase_requires_amount():
+    spec = TASK_REGISTRY["card_limit_increase"]
+
+    assert "new_limit" in spec.required_params
