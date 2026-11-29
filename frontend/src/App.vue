@@ -8,6 +8,7 @@ import WorkflowRecoveryCenter from "./components/WorkflowRecoveryCenter.vue";
 import ConversationSidebar from './components/ConversationSidebar.vue';
 import InvestmentCenter from "./components/InvestmentCenter.vue";
 import CardCenter from "./components/CardCenter.vue";
+import LifeBudgetCenter from "./components/LifeBudgetCenter.vue";
 
 // Day 6 4G: one input -> dynamic planner -> LangGraph -> bank. No direct Java call.
 const conversations = ref([]);
@@ -1030,6 +1031,10 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         <details class="bp-investment-panel">
           <summary>模拟卡片中心（D14，独立审批）</summary>
           <CardCenter :token="token" />
+        </details>
+        <details class="bp-investment-panel">
+          <summary>生日记忆与预算计划（D16，经确认）</summary>
+          <LifeBudgetCenter :token="token" />
         </details>
         <p v-if="authNotice" class="session-notice" role="alert">
           {{ authNotice }}
