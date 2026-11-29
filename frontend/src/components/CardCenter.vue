@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import CardControlPanel from './CardControlPanel.vue'
 const props=defineProps({token:{type:String,default:''}})
 const base='/api/agent/cards'
 const items=ref([]), applications=ref([]), prompt=ref('申请一张虚拟模拟银行卡')
@@ -109,6 +110,7 @@ watch(()=>props.token,()=>{
       <label>降低单笔配置 <input v-model="restrictions[c.cardId]" inputmode="decimal" :disabled="busy" /></label>
       <label><input type="checkbox" v-model="intendedOffline[c.cardId]" :disabled="busy||!c.onlineEnabled" />关闭线上使用标志</label>
       <button type="button" :disabled="busy||c.status!=='ACTIVE'" @click="narrow(c)">确认保存限制</button>
+      <CardControlPanel :token="token" :card="c" @updated="refresh" />
     </article>
     <h4>自然语言申请（独立审批工作流）</h4>
     <textarea v-model="prompt" rows="2" :disabled="busy||flow?.status==='WAITING_CARD_APPROVAL'" />
