@@ -37,6 +37,10 @@ TASK_REGISTRY: dict[str, TaskSpec] = {
 
     'card_list': TaskSpec(description='查询本人模拟虚拟卡与限制配置；只读', executor_key='d14_card_read', risk_level='LOW'),
     'card_apply': TaskSpec(description='申请虚拟模拟借记卡；只准备订单，必须本人审批', executor_key='d14_card_write', risk_level='MEDIUM'),
+    'card_lock': TaskSpec(description='锁定本人模拟虚拟卡；需本人确认', executor_key='d15_card_control', risk_level='HIGH'),
+    'card_unlock': TaskSpec(description='解锁本人模拟虚拟卡；必须OTP与本人确认', executor_key='d15_card_control', risk_level='HIGH'),
+    'card_report_lost': TaskSpec(description='将本人模拟虚拟卡标记挂失终态；需本人确认', executor_key='d15_card_control', risk_level='HIGH'),
+    'card_limit_increase': TaskSpec(description='提高本人模拟卡单笔限制，最高不超过已设定每日参考上限；OTP与本人确认', executor_key='d15_card_control', risk_level='HIGH', required_params=('new_limit',)),
 }
 
 def resolve_execution_order(requested:Iterable[str])->list[str]:
