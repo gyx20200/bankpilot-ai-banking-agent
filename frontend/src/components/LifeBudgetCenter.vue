@@ -7,6 +7,7 @@ const message = ref('记住妈妈的生日是5月20日')
 const proposal = ref(null), proposalKey = ref('')
 const events = ref([]), reservations = ref([]), summary = ref(null), plan = ref(null)
 const busy = ref(false), error = ref(''), notice = ref('')
+const submitError = ref('')
 const requestId = () => 'd16-' + crypto.randomUUID().replaceAll('-', '')
 
 async function call(path, method = 'GET', body) {
@@ -17,7 +18,13 @@ async function call(path, method = 'GET', body) {
     body: body === undefined ? undefined : JSON.stringify(body)
   })
   const result = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(`Java 银行接口返回 HTTP ${response.status}。请刷新原事件/预留，避免重复创建。`)
+  if (!response.ok) {
+      const err = new Error(
+        `Java 银行接口返回 HTTP ${response.status}。请刷新原事件/预留，避免重复创建。`
+      )
+      err.status = response.status
+      throw err
+  }
   return result
 }
 async function refresh() {
@@ -43,22 +50,83 @@ async function parse() {
 }
 async function confirm() {
   if (busy.value || !proposal.value || !proposalKey.value) return
+
   const p = proposal.value
+
   const detail = p.action === 'REMEMBER_BIRTHDAY'
     ? `明确同意将“${p.personLabel}的生日 ${p.month}月${p.day}日”保存为仅本人可见的长期记忆？`
     : `确认仅为“${p.personLabel}生日”计划性预留 ¥${p.amount}？银行真实余额不会被扣减或冻结。`
+
   if (!window.confirm(detail)) return
-  busy.value = true; error.value = ''
+
+  busy.value = true
+  error.value = ''
+  submitError.value = ''
+
   try {
-    const result = await call('/confirm', 'POST', { ...p, confirmed: true, requestId: proposalKey.value })
-    proposal.value = null; proposalKey.value = ''
+    const result = await call('/confirm', 'POST', {
+      ...p,
+      confirmed: true,
+      requestId: proposalKey.value
+    })
+
+    proposal.value = null
+    proposalKey.value = ''
+
     notice.value = p.action === 'REMEMBER_BIRTHDAY'
       ? `已经本人确认保存事件 #${result.eventId}（Java/MySQL）`
       : `已保存计划预留 #${result.reservationId}；未发生银行资金操作`
+
     await reloadAfterMutation()
+
   } catch (ex) {
-    error.value = ex.message + ' 原 requestId 已保留，请先查看 Java 原记录。'
-  } finally { busy.value = false }
+
+    if (ex.status === 409) {
+      let message = 'Java 已拒绝本次提交（HTTP 409），没有返回成功结果。'
+
+      try {
+        await reloadAfterMutation()
+
+        const requested = Number(p.amount)
+        const available = Number(summary.value?.planningAvailable)
+
+        if (
+          p.action === 'RESERVE_BUDGET' &&
+          Number.isFinite(requested) &&
+          summary.value?.planningAvailable != null &&
+          Number.isFinite(available) &&
+          requested > available
+        ) {
+          message =
+            `预留失败：申请金额 ¥${requested.toFixed(2)} ` +
+            `超过当前规划可用余额 ¥${available.toFixed(2)}。` +
+            `Java 已拒绝本次超额预留（HTTP 409）。`
+        } else {
+          message =
+            'Java 已拒绝本次提交（HTTP 409）。' +
+            '请检查原事件、预留状态或 requestId 是否冲突。'
+        }
+      } catch {
+        message =
+          'Java 已拒绝提交（HTTP 409），但未能刷新最新记录。' +
+          '请点击“刷新本人事件与预算”核对状态。'
+      }
+
+      submitError.value = message
+
+      // HTTP 409 表示本次提交被确定拒绝，结束当前预览
+      proposal.value = null
+      proposalKey.value = ''
+
+    } else {
+      // 502/503 等不确定状态下保留 requestId，防止重复创建
+      submitError.value =
+        `${ex.message} 原 requestId 已保留，请先查询 Java 原记录。`
+    }
+
+  } finally {
+    busy.value = false
+  }
 }
 async function reloadAfterMutation() {
   const [e, r, s] = await Promise.all([call('/events'), call('/reservations'), call('/summary')])
@@ -122,6 +190,9 @@ watch(() => props.token, () => {
       <button type="button" :disabled="busy || !token || !!proposal" @click="parse">解析并预览</button>
       <button type="button" :disabled="busy" @click="resetPreview">新请求</button>
     </div>
+    <p v-if="submitError" role="alert" class="submit-error">
+        {{ submitError }}
+    </p>
     <div v-if="proposal" class="panel">
       <strong>尚未提交 Java 的预览</strong>
       <p v-if="proposal.action === 'REMEMBER_BIRTHDAY'">拟保存：{{ proposal.personLabel }}，每年 {{ proposal.month }} 月 {{ proposal.day }} 日</p>
@@ -162,4 +233,12 @@ watch(() => props.token, () => {
 .panel p {margin:5px 0}
 .disclaimer,.hint {font-size:.88rem;opacity:.75}
 .buttons {display:flex;gap:8px;flex-wrap:wrap}
+.submit-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
 </style>
