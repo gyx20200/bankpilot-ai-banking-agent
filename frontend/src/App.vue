@@ -9,6 +9,7 @@ import ConversationSidebar from './components/ConversationSidebar.vue';
 import InvestmentCenter from "./components/InvestmentCenter.vue";
 import CardCenter from "./components/CardCenter.vue";
 import LifeBudgetCenter from "./components/LifeBudgetCenter.vue";
+import D18DemoConsole from "./components/D18DemoConsole.vue";
 import BirthdayProcurementCenter from "./components/BirthdayProcurementCenter.vue";
 
 // Day 6 4G: one input -> dynamic planner -> LangGraph -> bank. No direct Java call.
@@ -1036,6 +1037,10 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         <details class="bp-investment-panel">
           <summary>生日记忆与预算计划（D16，经确认）</summary>
           <LifeBudgetCenter :token="token" />
+        </details>
+        <details class="bp-investment-panel">
+          <summary>D18 六大业务联调台（仅记录结果）</summary>
+          <D18DemoConsole />
         </details>
         <details class="bp-investment-panel">
           <summary>生日礼物模拟采购（D17，经确认）</summary>
