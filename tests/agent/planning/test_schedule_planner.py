@@ -48,6 +48,20 @@ def test_live_planner_contract_uses_precise_current_time_and_llm_iso(monkeypatch
     monkeypatch.setenv('MODEL_API_KEY', 'test-secret')
     monkeypatch.setattr(planner.httpx, 'AsyncClient', fake_async_client)
 
+
+    # 固定测试当前时间，避免预约日期随真实时间推移而过期
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            frozen = datetime(
+                2026, 11, 30, 20, 0, 0,
+                tzinfo=CN
+            )
+            return frozen if tz is None else frozen.astimezone(tz)
+
+    monkeypatch.setattr(planner, 'datetime', FixedDateTime)
+
+
     result = asyncio.run(planner.plan_tasks(user_text))
     assert result.status == 'ready'
     assert result.tasks[0].execute_at == '2026-11-30T21:37:00+08:00'
