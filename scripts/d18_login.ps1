@@ -1,20 +1,80 @@
-# D18 demo-only login helper. Never prints token or password. Only LOCAL Java bank.
-param([string]$Base='http://127.0.0.1:8080')
-$ErrorActionPreference='Stop'
-$name=Read-Host '输入本地模拟银行用户的登录用户名'
-$secret=Read-Host '输入此模拟用户密码' -AsSecureString
-$ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+param(
+    [string]$Base = "http://127.0.0.1:8080"
+)
+
+$ErrorActionPreference = "Stop"
+
+$username = Read-Host "Input demo bank username"
+$securePassword = Read-Host "Input demo bank password" -AsSecureString
+
+$ptr = [IntPtr]::Zero
+
 try {
-  $plain=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-  $json=@{username=$name;password=$plain}|ConvertTo-Json -Compress
-  $login=Invoke-RestMethod -Uri "$Base/api/auth/login" -Method Post `
-    -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($json))
-  if(-not $login.token){throw 'Login response has no token'}
-  $env:D18_BANK_BEARER="Bearer $($login.token)"
-  $me=Invoke-RestMethod -Uri "$Base/api/auth/me" -Headers @{Authorization=$env:D18_BANK_BEARER}
-  Write-Host "D18 login PASS; verified demo userId=$($me.userId)" -ForegroundColor Green
-  Write-Host 'Token is available in D18_BANK_BEARER for this PowerShell session only. Do not print/commit it.'
-} finally {
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
-  Remove-Variable secret,plain,json,login,name -ErrorAction SilentlyContinue
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR(
+        $securePassword
+    )
+
+    $plainPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+        $ptr
+    )
+
+    $payload = @{
+        username = $username
+        password = $plainPassword
+    } | ConvertTo-Json -Compress
+
+    $response = Invoke-RestMethod `
+        -Uri "$Base/api/auth/login" `
+        -Method Post `
+        -ContentType "application/json" `
+        -Body ([Text.Encoding]::UTF8.GetBytes($payload))
+
+    $candidates = @(
+        $response.token
+        $response.accessToken
+        $response.access_token
+        $response.jwt
+        $response.data.token
+        $response.data.accessToken
+        $response.data.access_token
+    )
+
+    $token = $null
+
+    foreach ($candidate in $candidates) {
+        if ($candidate) {
+            $token = [string]$candidate
+            break
+        }
+    }
+
+    if (-not $token) {
+        $keys = $response.PSObject.Properties.Name -join ", "
+        throw "Login response has no recognized token field. Keys: $keys"
+    }
+
+    if ($token.StartsWith("Bearer ")) {
+        $env:D18_BANK_BEARER = $token
+    }
+    else {
+        $env:D18_BANK_BEARER = "Bearer $token"
+    }
+
+    $me = Invoke-RestMethod `
+        -Uri "$Base/api/auth/me" `
+        -Headers @{ Authorization = $env:D18_BANK_BEARER } `
+        -Method Get
+
+    Write-Host "D18 LOGIN PASS" -ForegroundColor Green
+    Write-Host "Verified user ID: $($me.userId)"
+    Write-Host "D18_BANK_BEARER is set in current session."
+
+}
+finally {
+    if ($ptr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    }
+
+    Remove-Variable plainPassword, payload, response, token `
+        -ErrorAction SilentlyContinue
 }

@@ -69,22 +69,99 @@ class TaskPlan(BaseModel):
     execution_order: list[str] = Field(default_factory=list)
 
 
+
+# Chinese and Arabic month expressions.
+_MONTH_TOKEN = (
+    r"(?:1[0-2]|0?[1-9]|十一|十二|十|"
+    r"[一二三四五六七八九])"
+)
+
+_CN_MONTH_NUMBERS = {
+    "一": 1,
+    "二": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "十": 10,
+    "十一": 11,
+    "十二": 12,
+}
+
+
+def _parse_month_token(token: str) -> int | None:
+    """Convert Arabic or Chinese month tokens into 1-12."""
+
+    if token in _CN_MONTH_NUMBERS:
+        return _CN_MONTH_NUMBERS[token]
+
+    if token.isdigit():
+        month = int(token)
+        return month if 1 <= month <= 12 else None
+
+    return None
+
+
 def _month_in_request(message: str, today: date) -> str | None:
-    """Resolve unambiguous single calendar months from the original request."""
+    """
+    Resolve unambiguous calendar months.
+
+    Supports:
+    - 2026年9月
+    - 2026年九月
+    - 2026-09
+    - 今年九月 / 去年九月
+    - 上个月 / 本月
+    """
+
     matches = []
-    for match in re.finditer(r"(?<!\d)(\d{4})\s*年\s*(\d{1,2})\s*月", message):
-        matches.append(f"{int(match.group(1)):04d}-{int(match.group(2)):02d}")
-    for match in re.finditer(r"(?<!\d)(\d{4})-(\d{2})(?!\d)", message):
-        matches.append(match.group())
-    for match in re.finditer(r"(今年|去年)\s*(\d{1,2})\s*月", message):
-        year = today.year - (match.group(1) == "去年")
-        matches.append(f"{year:04d}-{int(match.group(2)):02d}")
+
+    # Explicit year + Arabic or Chinese month.
+    for match in re.finditer(
+        rf"(?<!\d)(\d{{4}})\s*年\s*({_MONTH_TOKEN})\s*月(?!\s*个)",
+        message,
+    ):
+        month = _parse_month_token(match.group(2))
+        if month is not None:
+            matches.append(
+                f"{int(match.group(1)):04d}-{month:02d}"
+            )
+
+    # YYYY-MM.
+    for match in re.finditer(
+        r"(?<!\d)(\d{4})-(\d{2})(?!\d)",
+        message,
+    ):
+        month = int(match.group(2))
+        if 1 <= month <= 12:
+            matches.append(
+                f"{int(match.group(1)):04d}-{month:02d}"
+            )
+
+    # This year / last year + Arabic or Chinese month.
+    for match in re.finditer(
+        rf"(今年|去年)\s*({_MONTH_TOKEN})\s*月(?!\s*个)",
+        message,
+    ):
+        month = _parse_month_token(match.group(2))
+        if month is not None:
+            year = today.year - (1 if match.group(1) == "去年" else 0)
+            matches.append(f"{year:04d}-{month:02d}")
+
     base = today.replace(day=1)
+
     if "上个月" in message or "上月" in message:
-        matches.append((base - timedelta(days=1)).strftime("%Y-%m"))
+        matches.append(
+            (base - timedelta(days=1)).strftime("%Y-%m")
+        )
     elif "本月" in message or "这个月" in message:
         matches.append(today.strftime("%Y-%m"))
+
     return matches[0] if len(matches) == 1 else None
+
 
 
 def _context_value(value, name: str, default=None):
@@ -137,44 +214,66 @@ def build_planner_messages(
     return messages
 
 
+
 def contextual_month_from_history(
         message: str,
         planner_context: PlannerContext | None,
         today: date,
 ) -> str | None:
-    # Inherit a year only when the current message states one unambiguous month.
+    """
+    Inherit the year from the latest unambiguous
+    historical month when the current message
+    specifies exactly one month without a year.
+
+    Supports both Arabic and Chinese month expressions.
+    """
+
+    # An explicit year in current message takes priority.
     if _month_in_request(message, today) is not None:
         return None
 
+    # Extract the target month from current message.
     month_matches = list(re.finditer(
-        r"(?<!\d)(0?[1-9]|1[0-2])\s*月(?!\s*个)",
+        rf"(?<!\d)({_MONTH_TOKEN})\s*月(?!\s*个)",
         message,
     ))
+
     if len(month_matches) != 1:
         return None
 
-    target_month = int(month_matches[0].group(1))
+    target_month = _parse_month_token(
+        month_matches[0].group(1)
+    )
 
+    if target_month is None:
+        return None
+
+    # Search historical messages in reverse chronological order.
     for turn in reversed(_recent_context_turns(planner_context)):
         content = _context_value(turn, "content")
+
         if not isinstance(content, str):
             continue
 
         previous_month = _month_in_request(content, today)
+
         if previous_month is not None:
             return f"{previous_month[:4]}-{target_month:02d}"
 
-        # If the latest month-bearing turn is ambiguous, do not fall back to
-        # an older month and accidentally inherit a stale year.
+        # Do not fall back to an older year when the latest
+        # explicit year/month reference is ambiguous.
         has_month_reference = re.search(
-            r"(?:\d{4}\s*年\s*\d{1,2}\s*月|\d{4}-\d{2}|"
-            r"今年\s*\d{1,2}\s*月|去年\s*\d{1,2}\s*月)",
+            rf"(?:\d{{4}}\s*年\s*{_MONTH_TOKEN}\s*月|"
+            rf"\d{{4}}-\d{{2}}|"
+            rf"(?:今年|去年)\s*{_MONTH_TOKEN}\s*月)",
             content,
         )
+
         if has_month_reference:
             return None
 
     return None
+
 
 
 def _clarify(tasks: list[Task], message: str) -> TaskPlan:
@@ -558,7 +657,11 @@ async def plan_tasks(message: str, planner_context: PlannerContext | None = None
         "从自然语言中识别所有明确提出的任务，提交 submit_task_plan。"
         "每个任务只输出 type 和自身允许的参数，"
         "无关参数必须省略，不要填 null 占位。"
-        "月度月份规范化为 YYYY-MM，未提供月份就省略 month。"
+        "月度月份规范化为 YYYY-MM，支持阿拉伯数字和中文数字月份，"
+        "例如9月、九月、十月、十一月、十二月。未提供月份就省略 month。"
+        "如果当前消息只给出月份，例如那9月呢或那九月呢，"
+        "且历史中最近一次明确月份包含年份，"
+        "月度收支分析可以继承该年份。"
         "年度收支、年度账单、年度分类和月度趋势使用 annual_analytics，参数 year 为当前原话明确的四位年度。"
         "用户只指定某个年月时，不把它误判为年度任务。"
         "大额支出、异常交易、疑似重复扣费检测使用 transaction_anomalies，参数 month 为当前原话明确的月份 YYYY-MM。"
