@@ -22,7 +22,7 @@
     linear-gradient(180deg, #f8fbff 0%, #f2f6fb 100%);
 }
 
-.bp-sidebar {
+.bp-shell .bp-sidebar {
   width: 258px;
   flex: 0 0 258px;
   padding: 25px 17px 18px;
@@ -31,19 +31,19 @@
   box-shadow: 8px 0 26px rgba(15, 40, 67, .08);
 }
 
-.sidebar-navigation {
+.bp-shell .bp-sidebar .sidebar-navigation {
   flex: 0 0 auto;
   gap: 6px;
 }
 
-.sidebar-section-label {
+.bp-shell .bp-sidebar .sidebar-section-label {
   margin: 5px 10px 8px;
   color: #91a9c2;
   font-size: 11px;
   letter-spacing: .9px;
 }
 
-.sidebar-nav-item {
+.bp-shell .bp-sidebar .sidebar-nav-item {
   min-height: 46px;
   padding: 0 13px;
   gap: 12px;
@@ -52,45 +52,45 @@
   font-weight: 620;
 }
 
-.sidebar-nav-item.active {
+.bp-shell .bp-sidebar .sidebar-nav-item.active {
   color: #fff;
   background: linear-gradient(100deg, #24547e, #1d4266);
   border-color: rgba(157, 201, 244, .2);
   box-shadow: inset 3px 0 #73b7f6, 0 5px 14px rgba(5, 22, 42, .12);
 }
 
-.sidebar-history {
+.bp-shell .bp-sidebar .sidebar-history {
   flex: 1 1 auto;
   min-height: 170px;
   padding-top: 16px;
   border-top-color: rgba(199, 219, 241, .16);
 }
 
-.sidebar-history-heading .sidebar-section-label {
+.bp-shell .bp-sidebar .sidebar-history-heading .sidebar-section-label {
   font-size: 11px;
 }
 
-.sidebar-conversation-list {
+.bp-shell .bp-sidebar .sidebar-conversation-list {
   flex: 1 1 auto;
   min-height: 0;
   gap: 5px;
 }
 
-.sidebar-conversation-item {
+.bp-shell .bp-sidebar .sidebar-conversation-item {
   padding: 11px 12px;
   border-radius: 10px;
 }
 
-.conversation-item-title {
+.bp-shell .bp-sidebar .conversation-item-title {
   font-size: 12px;
   line-height: 1.45;
 }
 
-.conversation-item-time {
+.bp-shell .bp-sidebar .conversation-item-time {
   font-size: 11px;
 }
 
-.sidebar-footer {
+.bp-shell .bp-sidebar .sidebar-footer {
   padding-top: 14px;
 }
 
@@ -798,7 +798,7 @@
 
 /* Keep the conversation history anchored while switching workspace sections. */
 @media (max-width: 980px) {
-  .bp-sidebar {
+  .bp-shell .bp-sidebar {
     width: 226px;
     flex-basis: 226px;
   }
@@ -809,7 +809,7 @@
     flex-direction: column;
   }
 
-  .bp-sidebar {
+  .bp-shell .bp-sidebar {
     width: 100%;
     flex: 0 0 auto;
     min-height: 0;
@@ -821,7 +821,7 @@
     flex: 1 1 auto;
   }
 
-  .sidebar-history {
+  .bp-shell .bp-sidebar .sidebar-history {
     min-height: 0;
     max-height: 76px;
   }
