@@ -80,7 +80,7 @@ function formatTime(value) {
         <span class="sidebar-nav-arrow" aria-hidden="true">↗</span>
       </button>
 
-      <p class="sidebar-section-label sidebar-tools-label">工具</p>
+      <p class="sidebar-section-label sidebar-tools-label">内部工具</p>
       <button
         type="button"
         class="sidebar-nav-item"
@@ -89,7 +89,7 @@ function formatTime(value) {
         @click="emit('navigate', 'developer')"
       >
         <span class="sidebar-nav-symbol" aria-hidden="true">⌘</span>
-        <span>开发者工具</span>
+        <span>开发与验收</span>
       </button>
     </nav>
 
