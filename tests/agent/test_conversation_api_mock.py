@@ -108,6 +108,42 @@ def test_create_conversation_forwards_to_java(mock_api):
     }
 
 
+def test_rename_conversation_forwards_to_java(mock_api):
+    client, state, calls = mock_api
+    conversation_id = "550e8400-e29b-41d4-a716-446655440000"
+    state["status"] = 200
+    state["payload"] = {
+        "conversationId": conversation_id,
+        "title": "查询我的账户余额",
+        "status": "ACTIVE",
+    }
+
+    response = client.patch(
+        f"/api/agent/conversations/{conversation_id}",
+        headers={"Authorization": "Bearer test-token"},
+        json={"title": "查询我的账户余额"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "查询我的账户余额"
+    assert len(calls) == 1
+    assert calls[0].method == "PATCH"
+    assert calls[0].url.path == f"/api/conversations/{conversation_id}"
+    assert json.loads(calls[0].content) == {"title": "查询我的账户余额"}
+
+
+def test_rename_rejects_unexpected_fields(mock_api):
+    client, state, calls = mock_api
+    response = client.patch(
+        "/api/agent/conversations/550e8400-e29b-41d4-a716-446655440000",
+        headers={"Authorization": "Bearer test-token"},
+        json={"title": "新标题", "userId": 999},
+    )
+
+    assert response.status_code == 422
+    assert len(calls) == 0
+
+
 def test_java_404_is_preserved(mock_api):
     client, state, calls = mock_api
 
