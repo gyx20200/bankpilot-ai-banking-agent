@@ -39,7 +39,7 @@ async function call(path, method = 'GET', payload) {
   })
   const body = await resp.json().catch(() => ({}))
   if (!resp.ok) {
-    throw new Error(`D15 银行请求 HTTP ${resp.status}；若结果不明请查询原请求。`)
+    throw new Error(`银行请求 HTTP ${resp.status}；若结果不明请查询原请求。`)
   }
   return body
 }
@@ -72,7 +72,7 @@ async function start() {
     return
   }
   if (msg.includes('挂失') && !window.confirm(
-    '模拟挂失为终态：D15 不支持撤销挂失或重新发卡。确定继续建单？',
+    '模拟挂失为终态：不支持撤销挂失或重新发卡。确定继续建单？',
   )) return
 
   if (!stableKey.value) stableKey.value = key()
@@ -192,8 +192,8 @@ watch(() => [props.token, props.card?.cardId], () => {
 </script>
 
 <template>
-  <section class="d15" aria-label="D15 模拟卡控制">
-    <h4>D15 卡片控制（仅模拟）</h4>
+  <section class="d15" aria-label="模拟卡片控制">
+    <h4>卡片控制</h4>
     <p>锁卡/解锁/挂失仅修改模拟状态；提高单笔限制不得超过每日参考上限。不会发起真实支付。</p>
 
     <div class="actions">

@@ -43,7 +43,7 @@ async function showPlan(){
 }
 async function start(){
   if(busy.value||awaiting.value)return
-  if(!eventId.value||!reserveId.value||!productId.value) {error.value='先在D16保存生日并预留预算';return}
+  if(!eventId.value||!reserveId.value||!productId.value) {error.value='请先保存生日并设置有效预算预留';return}
   const count=Number(quantity.value)
   if(!Number.isInteger(count)||count<1||count>10){error.value='数量必须为1–10的整数';return}
   if(!window.confirm(`仅创建模拟采购待确认单：${selectedProduct.value?.productName} ×${count}，金额 ¥${amount.value.toFixed(2)}。不会支付。`))return
@@ -96,9 +96,9 @@ watch(()=>props.token,()=>{
 },{immediate:true})
 </script>
 <template>
-<section class="birthday" aria-label="D17模拟生日采购">
-  <h3>D17 · 生日礼物计划与模拟采购</h3>
-  <p>模拟鲜花/蛋糕订单不会发起真实支付、配送或扣款；D16预算仍是软预留，不会被本功能自动扣减。</p>
+<section class="birthday" aria-label="生日礼物与模拟采购">
+  <h3>生日礼物计划与模拟采购</h3>
+  <p>模拟鲜花/蛋糕订单不会发起真实支付、配送或扣款；已设置的预算仍是软预留，不会被本功能自动扣减。</p>
   <button type="button" :disabled="busy" @click="refresh">刷新生日、预留、商品及原订单</button>
   <p v-if="error" role="alert" class="error">{{error}}</p><p v-if="notice">{{notice}}</p>
   <div class="panel">

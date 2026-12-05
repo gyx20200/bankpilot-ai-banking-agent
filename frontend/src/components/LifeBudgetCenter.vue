@@ -171,8 +171,8 @@ watch(() => props.token, () => {
 </script>
 
 <template>
-  <section class="life" aria-label="D16 生日记忆与预算计划">
-    <h3>D16 · 生日记忆与预算预留（仅模拟）</h3>
+  <section class="life" aria-label="生日记忆与预算计划">
+    <h3>生日记忆与预算预留</h3>
     <p>只有你确认后才会保存生日或预留预算。生日只记月、日，不保存出生年份。不会自动下单、转账或冻结银行资金。</p>
     <button type="button" :disabled="busy || !token" @click="refresh">刷新本人事件与预算</button>
     <p v-if="error" role="alert">{{ error }}</p>

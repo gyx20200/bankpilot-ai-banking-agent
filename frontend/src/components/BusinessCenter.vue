@@ -13,7 +13,6 @@ const activeModule = ref("");
 const modules = [
   {
     id: "investment",
-    code: "D13",
     title: "模拟理财中心",
     description: "查看模拟产品、风险等级与持仓，按原有审批流程办理申购和赎回。",
     details: "风险测评 · 产品比较 · 持仓 · 申购 / 赎回",
@@ -22,7 +21,6 @@ const modules = [
   },
   {
     id: "cards",
-    code: "D14 / D15",
     title: "银行卡管理",
     description: "管理模拟虚拟卡，查看申请状态，控制锁定、解锁和单笔限额。",
     details: "虚拟卡申请 · 卡片状态 · OTP · 限额控制",
@@ -31,7 +29,6 @@ const modules = [
   },
   {
     id: "life",
-    code: "D16",
     title: "生日记忆与预算",
     description: "记录重要日期，规划软预留预算，并查看本人确认过的生活事件。",
     details: "生日记忆 · 预算预留 · 跨场景计划 · 释放",
@@ -40,7 +37,6 @@ const modules = [
   },
   {
     id: "birthday",
-    code: "D17",
     title: "生日礼物模拟采购",
     description: "关联生日事件和有效预留，选择演示商品并准备待本人确认的模拟订单。",
     details: "商品选择 · 采购计划 · 模拟订单 · 到期提醒",
@@ -87,7 +83,6 @@ function backToOverview() {
             <h2>选择要办理的业务</h2>
             <p>进入业务页面后，可查看实时银行数据并按原有流程操作。</p>
           </div>
-          <span class="business-overview-count">04 <small>个业务模块</small></span>
         </div>
 
         <div class="business-module-grid">
@@ -98,15 +93,18 @@ function backToOverview() {
             class="business-module-card"
             @click="openModule(item.id)"
           >
-            <span class="business-card-top">
+            <span class="business-module-head">
               <span class="business-module-icon" :class="'tone-' + item.tone">{{ item.icon }}</span>
-              <span class="business-module-code">{{ item.code }}</span>
+              <span class="business-module-copy">
+                <span class="business-module-title">{{ item.title }}</span>
+                <span class="business-module-entry">进入服务</span>
+              </span>
+              <span class="business-open-arrow" aria-hidden="true">↗</span>
             </span>
-            <span class="business-module-title">{{ item.title }}</span>
             <span class="business-module-description">{{ item.description }}</span>
             <span class="business-module-bottom">
-              <span>{{ item.details }}</span>
-              <span class="business-open-arrow" aria-hidden="true">↗</span>
+              <span class="business-module-details">{{ item.details }}</span>
+              <span class="business-module-cta">查看业务</span>
             </span>
           </button>
         </div>
@@ -124,7 +122,6 @@ function backToOverview() {
           <span aria-hidden="true">←</span> 返回业务中心
         </button>
         <div class="business-detail-heading">
-          <span class="business-module-code">{{ activeItem.code }}</span>
           <h1>{{ activeItem.title }}</h1>
           <p>{{ activeItem.description }}</p>
         </div>

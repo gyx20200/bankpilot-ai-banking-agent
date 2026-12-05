@@ -69,7 +69,7 @@ async function narrow(card){
   if(busy.value)return
   const next=String(restrictions.value[card.cardId]).trim()
   if(!/^\d{1,6}(\.\d{1,2})?$/.test(next)||Number(next)<=0||Number(next)>Number(card.singleTransactionLimit)){
-    error.value='D14 仅允许收紧单笔模拟限制，不允许增加额度。';return
+    error.value='仅允许收紧单笔模拟限制，不允许增加额度。';return
   }
   const disableOnline=intendedOffline.value[card.cardId]===true
   if(!disableOnline && Number(next)===Number(card.singleTransactionLimit))return
@@ -95,8 +95,8 @@ watch(()=>props.token,()=>{
 </script>
 
 <template>
-  <section class="bp-cards" aria-label="D14 模拟卡片中心">
-    <h3>卡片中心（D14 · 仅模拟）</h3>
+  <section class="bp-cards" aria-label="银行卡与卡片管理">
+    <h3>卡片管理（模拟）</h3>
     <p>仅模拟虚拟借记卡的申请和限制元数据；不生成真实卡号、CVV，不支持支付、授信或转账额度调整。</p>
     <button type="button" :disabled="busy||!token" @click="refresh">刷新卡片及申请</button>
     <p v-if="error" role="alert">{{error}}</p>
