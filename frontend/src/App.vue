@@ -889,9 +889,12 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
       <header v-if="isAuthenticated" class="bp-header">
         <div class="header-heading">
           <div class="header-brand-row">
-            <span class="brand-leaf" aria-hidden="true">◈</span
-            ><strong>BankPilot</strong><span class="header-brand-divider"></span
-            ><span>{{ activeView === "chat" ? "AI 智能助手" : activeView === "business" ? "业务中心" : "开发者工具" }}</span>
+            <span class="header-page-symbol" aria-hidden="true">{{
+              activeView === "chat" ? "◉" : activeView === "business" ? "▦" : "⌘"
+            }}</span>
+            <strong>{{
+              activeView === "chat" ? "AI 智能助手" : activeView === "business" ? "业务中心" : "开发者工具"
+            }}</strong>
           </div>
           <div class="header-caption">
             银行数据与任务状态以服务端核验结果为准
