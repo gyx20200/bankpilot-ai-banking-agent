@@ -220,4 +220,23 @@ function statusTone(value) {
 .card-limit-editor .service-field { max-width:250px; }
 @media (max-width:1050px) { .card-account-grid { grid-template-columns:1fr; } }
 @media (max-width:760px) { .card-limit-grid { grid-template-columns:1fr 1fr; } }
+
+/* One card should use the available workspace width; split its content internally. */
+.card-account-grid { grid-template-columns: minmax(0, 1fr); }
+.card-account-card {
+  display: grid;
+  grid-template-columns: minmax(260px, .9fr) minmax(320px, 1.1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 18px;
+}
+.bank-card-visual { min-height: 198px; }
+.card-account-meta { align-content: start; padding: 0; }
+.card-limit-editor .service-field { max-width: none; }
+:deep(.card-control-panel) { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .card-account-card { grid-template-columns: minmax(0, 1fr); }
+  :deep(.card-control-panel) { grid-column: auto; }
+}
+
 </style>
