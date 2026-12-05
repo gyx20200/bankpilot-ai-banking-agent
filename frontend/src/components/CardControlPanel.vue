@@ -212,82 +212,100 @@ function actionLabel(value) {
 </script>
 
 <template>
-  <section class="service-panel service-panel-soft card-control-panel" aria-label="模拟卡片安全控制">
-    <div class="service-panel-heading">
-      <div class="service-panel-heading-copy"><h4>卡片安全控制</h4><p>锁定、解锁和挂失仅修改模拟状态；提额不得超过每日参考上限，不会发起真实支付。</p></div>
-      <span class="service-status is-neutral">本人确认保护</span>
-    </div>
-    <div class="card-control-actions">
-      <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'ACTIVE'" @click="setPhrase('LOCK')">锁定</button>
-      <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'LOCKED'" @click="setPhrase('UNLOCK')">解锁</button>
-      <button class="service-button service-button-danger" type="button" :disabled="busy || pendingDecision() || card.status === 'LOST'" @click="setPhrase('REPORT_LOST')">挂失（终态）</button>
-      <label class="service-field card-limit-request">拟提高单笔上限（元）
-        <input v-model="newLimit" class="service-input" inputmode="decimal" :disabled="busy || pendingDecision()" />
+  <div class="card-control-stack">
+    <section class="service-panel service-panel-soft card-control-panel" aria-label="模拟卡片安全控制">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>卡片安全控制</h4><p>锁定、解锁和挂失仅修改模拟状态；提额须通过本人确认和 OTP。</p></div>
+        <span class="service-status is-neutral">本人确认保护</span>
+      </div>
+      <div class="card-control-actions">
+        <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'ACTIVE'" @click="setPhrase('LOCK')">锁定</button>
+        <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'LOCKED'" @click="setPhrase('UNLOCK')">解锁</button>
+        <button class="service-button service-button-danger" type="button" :disabled="busy || pendingDecision() || card.status === 'LOST'" @click="setPhrase('REPORT_LOST')">挂失（终态）</button>
+        <label class="service-field card-limit-request">拟提高单笔上限（元）
+          <input v-model="newLimit" class="service-input" inputmode="decimal" :disabled="busy || pendingDecision()" />
+        </label>
+        <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'ACTIVE'" @click="setPhrase('LIMIT_INCREASE')">生成提额指令</button>
+      </div>
+      <label class="service-field">操作指令
+        <textarea v-model="message" class="service-textarea" rows="2" :disabled="busy || pendingDecision()" />
       </label>
-      <button class="service-button" type="button" :disabled="busy || pendingDecision() || card.status !== 'ACTIVE'" @click="setPhrase('LIMIT_INCREASE')">生成提额指令</button>
-    </div>
-    <label class="service-field">操作指令
-      <textarea v-model="message" class="service-textarea" rows="2" :disabled="busy || pendingDecision()" />
-    </label>
-    <div class="service-actions">
-      <button class="service-button service-button-primary" type="button" :disabled="busy || pendingDecision() || card.status === 'LOST'" @click="start">{{ busy ? '正在处理…' : '分析并创建待确认请求' }}</button>
-      <button class="service-button service-button-quiet" type="button" :disabled="busy || pendingDecision()" @click="clear">新请求</button>
-      <button class="service-button" type="button" :disabled="busy" @click="refresh">查询原请求</button>
-    </div>
-    <p v-if="error" class="service-alert" role="alert">{{ error }}</p>
-    <p v-if="notice" class="service-notice" role="status">{{ notice }}</p>
-    <div v-if="current" class="card-control-result">
-      <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>当前控制请求</h4><p v-if="current.request">原请求 #{{ current.request.controlId }} · {{ actionLabel(current.request.action) }}</p></div>
-        <span class="service-status" :class="statusTone(current.status)">{{ statusLabel(current.status) }}</span>
+      <div class="service-actions">
+        <button class="service-button service-button-primary" type="button" :disabled="busy || pendingDecision() || card.status === 'LOST'" @click="start">{{ busy ? '正在处理…' : '分析并创建待确认请求' }}</button>
+        <button class="service-button service-button-quiet" type="button" :disabled="busy || pendingDecision()" @click="clear">新请求</button>
+        <button class="service-button" type="button" :disabled="busy" @click="refresh">查询原请求</button>
       </div>
-      <p v-if="current.request" class="card-control-description">{{ current.request.result || current.request.status }}</p>
-      <div v-if="pendingDecision()" class="service-approval-card">
-        <strong>请本人核对后确认</strong>
-        <p>确认前卡片状态不会改变。解锁或提高限额时必须提供 OTP。</p>
-        <div v-if="current.request?.otpRequired" class="otp-entry">
-          <label class="service-field">演示 OTP
-            <input v-model="otp" class="service-input" type="password" maxlength="6" inputmode="numeric" autocomplete="one-time-code" :disabled="busy" />
-          </label>
-          <p v-if="current.request?.remainingAttempts !== undefined" class="service-section-caption">剩余尝试次数：{{ current.request.remainingAttempts }}</p>
-          <button class="service-button service-button-quiet" type="button" :disabled="busy" @click="debugOtp">本机获取演示 OTP</button>
-          <small>仅本机隔离演示环境；本入口不构成独立双因素认证。</small>
+      <p v-if="error" class="service-alert" role="alert">{{ error }}</p>
+      <p v-if="notice" class="service-notice" role="status">{{ notice }}</p>
+      <div v-if="current" class="card-control-result">
+        <div class="service-panel-heading">
+          <div class="service-panel-heading-copy">
+            <h4>当前控制请求</h4>
+            <p v-if="current.request">原请求 #{{ current.request.controlId }} · {{ actionLabel(current.request.action) }}</p>
+          </div>
+          <span class="service-status" :class="statusTone(current.status)">{{ statusLabel(current.status) }}</span>
         </div>
-        <div class="service-actions">
-          <button class="service-button service-button-primary" type="button" :disabled="busy" @click="decide(true)">本人确认执行</button>
-          <button class="service-button service-button-danger" type="button" :disabled="busy" @click="decide(false)">拒绝 / 取消</button>
+        <p v-if="current.request" class="card-control-description">{{ current.request.result || current.request.status }}</p>
+        <div v-if="pendingDecision()" class="service-approval-card">
+          <strong>请本人核对后确认</strong>
+          <p>确认前卡片状态不会改变。解锁或提高限额时必须提供 OTP。</p>
+          <div v-if="current.request?.otpRequired" class="otp-entry">
+            <label class="service-field">演示 OTP
+              <input v-model="otp" class="service-input" type="password" maxlength="6" inputmode="numeric" autocomplete="one-time-code" :disabled="busy" />
+            </label>
+            <p v-if="current.request?.remainingAttempts !== undefined" class="service-section-caption">剩余尝试次数：{{ current.request.remainingAttempts }}</p>
+            <button class="service-button service-button-quiet" type="button" :disabled="busy" @click="debugOtp">本机获取演示 OTP</button>
+            <small>仅本机隔离演示环境；本入口不构成独立双因素认证。</small>
+          </div>
+          <div class="service-actions">
+            <button class="service-button service-button-primary" type="button" :disabled="busy" @click="decide(true)">本人确认执行</button>
+            <button class="service-button service-button-danger" type="button" :disabled="busy" @click="decide(false)">拒绝 / 取消</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="card-control-history">
+    </section>
+
+    <section class="service-panel service-panel-soft card-control-history" aria-label="银行卡控制历史记录">
       <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>最近控制记录</h4><p>来自 Java 的原始控制请求。</p></div>
+        <div class="service-panel-heading-copy"><h4>最近控制记录</h4><p>展示 Java 返回的原始控制请求；待处理请求可在这里取消。</p></div>
         <span class="service-section-caption">{{ recent.length }} 条记录</span>
       </div>
       <div v-if="!recent.length" class="service-empty">暂无卡片控制记录。</div>
       <div v-else class="service-table-wrap">
         <table class="service-table">
           <thead><tr><th>请求编号</th><th>操作</th><th>状态</th><th>操作</th></tr></thead>
-          <tbody><tr v-for="r in recent" :key="r.controlId">
-            <td>#{{ r.controlId }}</td><td>{{ actionLabel(r.action) }}</td><td><span class="service-status" :class="statusTone(r.status)">{{ statusLabel(r.status) }}</span></td>
-            <td><button v-if="r.status?.startsWith('PENDING_')" class="service-button service-button-danger" type="button" :disabled="busy" @click="cancelOld(r)">取消原请求</button><span v-else class="service-section-caption">—</span></td>
-          </tr></tbody>
+          <tbody>
+            <tr v-for="request in recent" :key="request.controlId">
+              <td>#{{ request.controlId }}</td><td>{{ actionLabel(request.action) }}</td>
+              <td><span class="service-status" :class="statusTone(request.status)">{{ statusLabel(request.status) }}</span></td>
+              <td>
+                <button v-if="request.status?.startsWith('PENDING_')" class="service-button service-button-danger" type="button" :disabled="busy" @click="cancelOld(request)">取消原请求</button>
+                <span v-else class="service-section-caption">—</span>
+              </td>
+            </tr>
+          </tbody>
         </table>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
+
 <style scoped>
-.card-control-panel { margin-top:15px; padding:17px; }
-.card-control-actions { display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px; }
-.card-limit-request { width:min(220px,100%); }
-.card-control-result { display:grid; gap:10px; padding:15px; border:1px solid #e5ebf2; border-radius:11px; background:#fff; }
-.card-control-result .service-panel-heading { margin-bottom:0; }
-.card-control-description { margin:0; color:#627991; font-size:13px; line-height:1.7; }
-.otp-entry { display:grid; gap:8px; margin-top:10px; }
-.otp-entry .service-field { max-width:230px; }
-.otp-entry small { color:#9a8058; font-size:11px; line-height:1.6; }
-.card-control-history { display:grid; gap:12px; margin-top:4px; }
-.card-control-history .service-panel-heading { margin-bottom:0; }
-@media (max-width:760px) { .card-control-actions { align-items:stretch; } .card-control-actions .service-button { flex:1 1 auto; } }
+.card-control-stack { display: grid; gap: 14px; min-width: 0; }
+.card-control-panel,.card-control-history { min-width: 0; margin: 0; padding: 18px; }
+.card-control-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+.card-limit-request { width: min(220px,100%); }
+.card-control-panel > .service-field { margin-top: 14px; }
+.card-control-result { display: grid; gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid #e1e9f1; border-radius: 12px; background: #fff; }
+.card-control-result .service-panel-heading { margin-bottom: 0; }
+.card-control-description { margin: 0; color: #526b83; font-size: 14px; line-height: 1.7; }
+.otp-entry { display: grid; gap: 9px; margin-top: 12px; }
+.otp-entry .service-field { max-width: 260px; }
+.otp-entry small { color: #725d3d; font-size: 13px; line-height: 1.6; }
+.card-control-history .service-panel-heading { margin-bottom: 12px; }
+@media (max-width:760px) {
+  .card-control-actions { align-items: stretch; }
+  .card-control-actions .service-button { flex: 1 1 auto; }
+  .card-control-actions .card-limit-request { flex: 1 1 190px; }
+}
 </style>

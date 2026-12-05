@@ -16,19 +16,27 @@ async function call(path,method='GET',payload) {
   if(!res.ok) throw new Error(`银行返回 HTTP ${res.status}。如已建单，请查询原申请，不得盲目重新申请。`)
   return value
 }
-async function refresh(){
-  if(!props.token)return
-  busy.value=true;error.value=''
-  try{
-    const [cards,apps]=await Promise.all([call(''),call('/applications')])
-    items.value=cards; applications.value=apps
-    const next={};const nextOnline={}
-    for(const c of cards){
-      next[c.cardId]=String(c.singleTransactionLimit)
-      nextOnline[c.cardId]=false
-    }
-    restrictions.value=next;intendedOffline.value=nextOnline
-  }catch(e){error.value=e.message}finally{busy.value=false}
+async function loadData(resetOfflineDrafts = false) {
+  const [cards, apps] = await Promise.all([call(''), call('/applications')])
+  items.value = Array.isArray(cards) ? cards : []
+  applications.value = Array.isArray(apps) ? apps : []
+  const nextRestrictions = { ...restrictions.value }
+  const nextOffline = { ...intendedOffline.value }
+  for (const card of items.value) {
+    nextRestrictions[card.cardId] = String(card.singleTransactionLimit)
+    if (resetOfflineDrafts || nextOffline[card.cardId] === undefined) nextOffline[card.cardId] = false
+  }
+  restrictions.value = nextRestrictions
+  intendedOffline.value = nextOffline
+}
+
+async function refresh() {
+  if (!props.token) return
+  busy.value = true
+  error.value = ''
+  try { await loadData(true) }
+  catch (e) { error.value = e.message }
+  finally { busy.value = false }
 }
 async function start(){
   if(busy.value||flow.value?.status==='WAITING_CARD_APPROVAL')return
@@ -60,10 +68,8 @@ async function cancelPending(application){
     await loadAfterAction()
   }catch(e){error.value=e.message+' 请核对原申请状态。'}finally{busy.value=false}
 }
-async function loadAfterAction(){
-  const [cards,apps]=await Promise.all([call(''),call('/applications')])
-  items.value=cards;applications.value=apps
-  for(const c of cards){restrictions.value[c.cardId]=String(c.singleTransactionLimit)}
+async function loadAfterAction() {
+  await loadData(false)
 }
 async function narrow(card){
   if(busy.value)return
@@ -88,10 +94,17 @@ function clear(){
   if(flow.value?.status==='WAITING_CARD_APPROVAL')return
   flow.value=null;stableRequestId.value='';error.value='';notice.value=''
 }
-watch(()=>props.token,()=>{
-  items.value=[];applications.value=[];flow.value=null;stableRequestId.value='';error.value='';notice.value=''
-  if(props.token)refresh()
-},{immediate:true})
+watch(() => props.token, () => {
+  items.value = []
+  applications.value = []
+  flow.value = null
+  stableRequestId.value = ''
+  restrictions.value = {}
+  intendedOffline.value = {}
+  error.value = ''
+  notice.value = ''
+  if (props.token) refresh()
+}, { immediate: true })
 
 function statusLabel(value) {
   const labels = {
@@ -113,53 +126,86 @@ function statusTone(value) {
 <template>
   <section class="service-view card-view" aria-label="银行卡与卡片管理">
     <div class="service-toolbar">
-      <div class="service-toolbar-copy"><span class="service-eyebrow">CARD MANAGEMENT</span><p>仅管理模拟虚拟卡及其限制配置；不生成真实卡号或 CVV，不支持支付、授信或转账。</p></div>
-      <div class="service-toolbar-actions"><button class="service-button" type="button" :disabled="busy || !token" @click="refresh">{{ busy ? '正在刷新…' : '刷新卡片及申请' }}</button></div>
+      <div class="service-toolbar-copy">
+        <span class="service-eyebrow">CARD MANAGEMENT</span>
+        <p>仅管理模拟虚拟卡及其限制配置；不生成真实卡号或 CVV，不支持支付、授信或转账。</p>
+      </div>
+      <button class="service-button" type="button" :disabled="busy || !token" @click="refresh">{{ busy ? '正在刷新…' : '刷新卡片及申请' }}</button>
     </div>
     <p v-if="error" class="service-alert" role="alert">{{ error }}</p>
     <p v-if="notice" class="service-notice" role="status">{{ notice }}</p>
+
     <section class="service-panel">
       <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>本人模拟卡片</h4><p>卡片状态和限制数据均由银行服务返回，以下控制仅作用于模拟环境。</p></div>
+        <div class="service-panel-heading-copy">
+          <h4>本人模拟卡片</h4>
+          <p>卡片状态和额度数据均由银行服务返回，以下配置只作用于模拟环境。</p>
+        </div>
         <span class="service-section-caption">{{ items.length }} 张卡片</span>
       </div>
       <div v-if="!items.length" class="service-empty">当前没有模拟银行卡。可以在下方提交模拟申请。</div>
-      <div v-else class="card-account-grid">
-        <article v-for="c in items" :key="c.cardId" class="card-account-card">
-          <div class="bank-card-visual">
-            <div class="bank-card-top"><span class="bank-card-brand">BankPilot</span><span class="bank-card-kind">VIRTUAL DEBIT</span></div>
-            <div class="bank-card-symbol" aria-hidden="true">BP</div>
-            <div class="bank-card-id">{{ c.cardAlias }}</div>
-            <div class="bank-card-bottom"><span>模拟虚拟借记卡</span><span class="service-status" :class="statusTone(c.status)">{{ statusLabel(c.status) }}</span></div>
-          </div>
-          <div class="card-account-meta">
-            <div class="card-limit-grid">
-              <div class="card-limit-item"><span>每日参考上限</span><strong>¥{{ c.dailyCeiling }}</strong></div>
-              <div class="card-limit-item"><span>当前单笔配置</span><strong>¥{{ c.singleTransactionLimit }}</strong></div>
+      <div v-else class="card-account-list">
+        <article v-for="card in items" :key="card.cardId" class="card-account-card">
+          <div class="card-account-overview">
+            <div class="bank-card-visual">
+              <div class="bank-card-top"><span class="bank-card-brand">BankPilot</span><span class="bank-card-kind">VIRTUAL DEBIT</span></div>
+              <div class="bank-card-symbol" aria-hidden="true">BP</div>
+              <div class="bank-card-id">{{ card.cardAlias }}</div>
+              <div class="bank-card-bottom">
+                <span>模拟虚拟借记卡</span>
+                <span class="service-status" :class="statusTone(card.status)">{{ statusLabel(card.status) }}</span>
+              </div>
             </div>
-            <div class="card-online-state"><span class="card-online-dot" :class="{ enabled: c.onlineEnabled }"></span>线上使用标志：{{ c.onlineEnabled ? '开启' : '已关闭' }}<span class="service-section-caption">仅存储配置，无支付通道</span></div>
-            <div class="card-limit-editor">
-              <label class="service-field">收紧单笔限额
-                <input v-model="restrictions[c.cardId]" class="service-input" inputmode="decimal" :disabled="busy" />
+            <div class="card-account-summary">
+              <div class="card-limit-item"><span>每日参考上限</span><strong>¥{{ card.dailyCeiling }}</strong></div>
+              <div class="card-limit-item"><span>当前单笔配置</span><strong>¥{{ card.singleTransactionLimit }}</strong></div>
+              <div class="card-online-state">
+                <span class="card-online-dot" :class="{ enabled: card.onlineEnabled }"></span>
+                <span>线上使用标志：{{ card.onlineEnabled ? '开启' : '已关闭' }}</span>
+                <small>仅保存配置，不存在真实支付通道</small>
+              </div>
+            </div>
+          </div>
+
+          <section class="service-panel service-panel-soft card-limit-panel">
+            <div class="service-panel-heading">
+              <div class="service-panel-heading-copy">
+                <h4>额度配置</h4>
+                <p>只能收紧当前单笔限制；不会提高额度或改变真实银行资金。</p>
+              </div>
+              <span class="service-section-caption">当前上限 ¥{{ card.singleTransactionLimit }}</span>
+            </div>
+            <div class="card-limit-editor-grid">
+              <label class="service-field">新的单笔限额（元）
+                <input v-model="restrictions[card.cardId]" class="service-input" inputmode="decimal" :disabled="busy" />
               </label>
-              <label class="service-check"><input type="checkbox" v-model="intendedOffline[c.cardId]" :disabled="busy || !c.onlineEnabled" />关闭线上使用标志</label>
-              <div class="service-actions"><button class="service-button service-button-primary" type="button" :disabled="busy || c.status !== 'ACTIVE'" @click="narrow(c)">确认保存限制</button></div>
+              <label class="service-check">
+                <input v-model="intendedOffline[card.cardId]" type="checkbox" :disabled="busy || !card.onlineEnabled" />
+                关闭线上使用标志
+              </label>
+              <button class="service-button service-button-primary" type="button" :disabled="busy || card.status !== 'ACTIVE'" @click="narrow(card)">确认保存限制</button>
             </div>
-          </div>
-          <CardControlPanel :token="token" :card="c" @updated="refresh" />
+          </section>
+          <CardControlPanel :token="token" :card="card" @updated="refresh" />
         </article>
       </div>
     </section>
+
     <section class="service-panel">
       <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>申请模拟银行卡</h4><p>使用自然语言描述申请需求。系统只创建待本人确认的模拟申请，不会开通真实支付能力。</p></div>
+        <div class="service-panel-heading-copy">
+          <h4>申请模拟银行卡</h4>
+          <p>使用自然语言描述申请需求。系统只创建待本人确认的模拟申请，不会开通真实支付能力。</p>
+        </div>
         <span class="service-status is-neutral">独立审批流程</span>
       </div>
       <label class="service-field">申请需求
         <textarea v-model="prompt" class="service-textarea" rows="3" :disabled="busy || flow?.status === 'WAITING_CARD_APPROVAL'" placeholder="例如：申请一张模拟虚拟银行卡" />
       </label>
       <div class="service-actions">
-        <button class="service-button service-button-primary" type="button" :disabled="busy || !token || flow?.status === 'WAITING_CARD_APPROVAL'" @click="start">{{ busy ? '正在处理…' : '分析并创建待确认申请' }}</button>
+        <button class="service-button service-button-primary" type="button" :disabled="busy || !token || flow?.status === 'WAITING_CARD_APPROVAL'" @click="start">
+          {{ busy ? '正在处理…' : '分析并创建待确认申请' }}
+        </button>
         <button class="service-button service-button-quiet" type="button" :disabled="busy || flow?.status === 'WAITING_CARD_APPROVAL'" @click="clear">新申请</button>
       </div>
       <div v-if="flow" class="service-approval-card">
@@ -168,7 +214,8 @@ function statusTone(value) {
           <span class="service-status" :class="statusTone(flow.status)">{{ statusLabel(flow.status) }}</span>
         </div>
         <template v-if="flow.status === 'WAITING_CARD_APPROVAL'">
-          <strong>待确认申请 #{{ flow.application?.applicationId }}</strong><p>仅创建一张模拟虚拟卡，不扣款、不产生真实卡片。请核对后本人审批。</p>
+          <strong>待确认申请 #{{ flow.application?.applicationId }}</strong>
+          <p>仅创建一张模拟虚拟卡，不扣款、不产生真实卡片。请核对后本人审批。</p>
           <div class="service-actions">
             <button class="service-button service-button-primary" type="button" :disabled="busy" @click="decide(true)">本人确认申请</button>
             <button class="service-button service-button-danger" type="button" :disabled="busy" @click="decide(false)">拒绝申请</button>
@@ -177,66 +224,122 @@ function statusTone(value) {
       </div>
       <details v-if="flow?.result" class="service-details"><summary>查看银行返回的补充结果</summary><pre>{{ JSON.stringify(flow.result, null, 2) }}</pre></details>
     </section>
+
     <section class="service-panel">
       <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>最近银行卡申请</h4><p>申请状态以 Java 银行服务返回为准。</p></div>
+        <div class="service-panel-heading-copy">
+          <h4>最近银行卡申请</h4>
+          <p>申请状态以 Java 银行服务返回为准。</p>
+        </div>
         <span class="service-section-caption">共 {{ applications.length }} 条</span>
       </div>
       <div v-if="!applications.length" class="service-empty">暂无银行卡申请记录。</div>
       <div v-else class="service-table-wrap">
         <table class="service-table">
           <thead><tr><th>申请编号</th><th>卡片类型</th><th>申请状态</th><th>操作</th></tr></thead>
-          <tbody><tr v-for="a in applications" :key="a.applicationId">
-            <td>#{{ a.applicationId }}</td><td>{{ a.cardType }}</td><td><span class="service-status" :class="statusTone(a.status)">{{ statusLabel(a.status) }}</span></td>
-            <td><button v-if="a.status === 'PENDING_APPROVAL'" class="service-button service-button-danger" type="button" :disabled="busy" @click="cancelPending(a)">取消原申请</button><span v-else class="service-section-caption">—</span></td>
-          </tr></tbody>
+          <tbody>
+            <tr v-for="application in applications" :key="application.applicationId">
+              <td>#{{ application.applicationId }}</td><td>{{ application.cardType }}</td>
+              <td><span class="service-status" :class="statusTone(application.status)">{{ statusLabel(application.status) }}</span></td>
+              <td>
+                <button v-if="application.status === 'PENDING_APPROVAL'" class="service-button service-button-danger" type="button" :disabled="busy" @click="cancelPending(application)">取消原申请</button>
+                <span v-else class="service-section-caption">—</span>
+              </td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </section>
   </section>
 </template>
-<style scoped>
-.card-view { min-width:0; }
-.card-account-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px; align-items:start; }
-.card-account-card { min-width:0; padding:15px; border:1px solid #e4ebf3; border-radius:14px; background:#fbfcfe; }
-.bank-card-visual { position:relative; display:grid; gap:17px; min-height:184px; overflow:hidden; padding:19px 20px 17px; border-radius:14px; color:#fff; background:radial-gradient(circle at 88% 12%,rgba(115,174,225,.28),transparent 32%),linear-gradient(135deg,#183c61 0%,#214e77 58%,#286b9d 100%); box-shadow:0 10px 22px rgba(26,65,101,.16); }
-.bank-card-visual::after { content:""; position:absolute; width:180px; height:180px; right:-55px; bottom:-95px; border:1px solid rgba(255,255,255,.13); border-radius:50%; box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 44px rgba(255,255,255,.025); }
-.bank-card-top,.bank-card-bottom { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.bank-card-brand { font-size:16px; font-weight:800; letter-spacing:.2px; }
-.bank-card-kind { color:#c1d9ee; font-size:9px; font-weight:750; letter-spacing:1.4px; }
-.bank-card-symbol { position:relative; z-index:1; color:rgba(255,255,255,.16); font-size:42px; line-height:1; font-weight:850; letter-spacing:-3px; }
-.bank-card-id { position:relative; z-index:1; color:#e6f2fd; font-size:13px; font-weight:700; letter-spacing:.5px; overflow-wrap:anywhere; }
-.bank-card-bottom { color:#c5d9eb; font-size:11px; }
-.bank-card-bottom .service-status { color:#173d5e; background:#e8f6f0; }
-.card-account-meta { display:grid; gap:14px; padding:16px 2px 3px; }
-.card-limit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.card-limit-item { display:grid; gap:6px; padding:13px; border:1px solid #e6edf4; border-radius:10px; background:#fff; }
-.card-limit-item span { color:#8496a9; font-size:11px; }
-.card-limit-item strong { color:#244360; font-size:19px; font-weight:780; }
-.card-online-state { display:flex; align-items:center; flex-wrap:wrap; gap:7px; color:#526b84; font-size:12px; }
-.card-online-dot { width:8px; height:8px; border-radius:50%; background:#b7c3cf; }
-.card-online-dot.enabled { background:#35a47f; box-shadow:0 0 0 3px #e6f5ef; }
-.card-limit-editor { display:grid; gap:10px; padding:14px; border:1px solid #e4ebf3; border-radius:11px; background:#fff; }
-.card-limit-editor .service-field { max-width:250px; }
-@media (max-width:1050px) { .card-account-grid { grid-template-columns:1fr; } }
-@media (max-width:760px) { .card-limit-grid { grid-template-columns:1fr 1fr; } }
 
-/* One card should use the available workspace width; split its content internally. */
-.card-account-grid { grid-template-columns: minmax(0, 1fr); }
-.card-account-card {
+<style scoped>
+.card-view { min-width: 0; }
+.card-account-list { display: grid; gap: 20px; }
+.card-account-card { display: grid; gap: 16px; min-width: 0; }
+.card-account-overview {
   display: grid;
-  grid-template-columns: minmax(260px, .9fr) minmax(320px, 1.1fr);
-  align-items: start;
+  grid-template-columns: minmax(260px, .95fr) minmax(320px, 1.05fr);
+  align-items: stretch;
   gap: 18px;
   padding: 18px;
+  border: 1px solid #e2eaf2;
+  border-radius: 15px;
+  background: #fff;
 }
-.bank-card-visual { min-height: 198px; }
-.card-account-meta { align-content: start; padding: 0; }
-.card-limit-editor .service-field { max-width: none; }
-:deep(.card-control-panel) { grid-column: 1 / -1; }
+.bank-card-visual {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 17px;
+  min-height: 210px;
+  overflow: hidden;
+  padding: 21px 22px 18px;
+  border-radius: 14px;
+  color: #fff;
+  background: radial-gradient(circle at 88% 12%, rgba(115,174,225,.28), transparent 32%), linear-gradient(135deg, #183c61 0%, #214e77 58%, #286b9d 100%);
+  box-shadow: 0 10px 22px rgba(26,65,101,.16);
+}
+.bank-card-visual::after {
+  position: absolute;
+  right: -55px;
+  bottom: -95px;
+  width: 180px;
+  height: 180px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(255,255,255,.035), 0 0 0 44px rgba(255,255,255,.025);
+  content: "";
+}
+.bank-card-top,.bank-card-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bank-card-brand { font-size: 18px; font-weight: 800; letter-spacing: .2px; }
+.bank-card-kind { color: #d0e2f1; font-size: 11px; font-weight: 750; letter-spacing: 1.4px; }
+.bank-card-symbol { position: relative; z-index: 1; color: rgba(255,255,255,.16); font-size: 48px; line-height: 1; font-weight: 850; letter-spacing: -3px; }
+.bank-card-id { position: relative; z-index: 1; color: #f0f6fc; font-size: 14px; font-weight: 700; letter-spacing: .5px; overflow-wrap: anywhere; }
+.bank-card-bottom { color: #d4e3ef; font-size: 13px; }
+.bank-card-bottom .service-status { color: #173d5e; background: #e8f6f0; }
+.card-account-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start; gap: 12px; }
+.card-limit-item { display: grid; gap: 8px; min-width: 0; padding: 16px; border: 1px solid #e4ebf3; border-radius: 11px; background: #f9fbfd; }
+.card-limit-item span { color: #526b83; font-size: 14px; }
+.card-limit-item strong { color: #244360; font-size: 23px; font-weight: 780; font-variant-numeric: tabular-nums; }
+.card-online-state {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid #e4ebf3;
+  border-radius: 10px;
+  color: #425e78;
+  background: #fff;
+  font-size: 14px;
+}
+.card-online-state small { color: #60778d; font-size: 13px; }
+.card-online-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: #aab8c6; }
+.card-online-dot.enabled { background: #35a47f; box-shadow: 0 0 0 3px #e6f5ef; }
+.card-limit-panel { padding: 18px; background: #f9fbfe; }
+.card-limit-panel .service-panel-heading { margin-bottom: 14px; }
+.card-limit-editor-grid { display: grid; grid-template-columns: minmax(190px,1fr) minmax(190px,1fr) auto; align-items: end; gap: 15px; }
+.card-limit-editor-grid .service-field { min-width: 0; }
+.card-limit-editor-grid .service-check { align-self: center; margin: 0; color: #405b75; font-size: 14px; }
+.card-limit-editor-grid .service-button { white-space: nowrap; }
 @media (max-width: 900px) {
-  .card-account-card { grid-template-columns: minmax(0, 1fr); }
-  :deep(.card-control-panel) { grid-column: auto; }
+  .card-account-overview { grid-template-columns: minmax(0,1fr); }
+  .card-limit-editor-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .card-limit-editor-grid .service-button { grid-column: 1 / -1; justify-self: start; }
 }
-
+@media (max-width: 600px) {
+  .card-account-overview { padding: 13px; }
+  .card-account-summary,.card-limit-editor-grid { grid-template-columns: minmax(0,1fr); }
+  .card-limit-editor-grid .service-button { grid-column: auto; width: 100%; }
+  .bank-card-visual { min-height: 190px; }
+}
 </style>
