@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -27,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/conversations")
 public class ConversationController {
     private static final Set<String> CREATE_FIELDS = Set.of("title");
+    private static final Set<String> TITLE_FIELDS = Set.of("title");
     private static final Set<String> MESSAGE_FIELDS = Set.of("content", "requestId");
     private static final Set<String> ASSISTANT_FIELDS =
             Set.of("content", "requestId", "userMessageRequestId", "userMessageContent");
@@ -47,6 +49,19 @@ public class ConversationController {
         onlyFields(body, CREATE_FIELDS);
         var view = service.create(AuthenticatedUser.id(), optionalText(body, "title"));
         return ResponseEntity.status(HttpStatus.CREATED).body(view);
+    }
+
+    @PatchMapping("/{id}")
+    public ConversationService.ConversationView rename(
+            @PathVariable String id,
+            @RequestBody(required = false) JsonNode body) {
+        onlyFields(body, TITLE_FIELDS);
+        String title = requiredText(body, "title");
+        if (title.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Conversation title must not be blank");
+        }
+        return service.rename(AuthenticatedUser.id(), id, title);
     }
 
     @GetMapping
