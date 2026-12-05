@@ -49,6 +49,27 @@ class ConversationAssistantHistoryTest {
     }
 
     @Test
+    void renameOwnedConversationAndReturnUpdatedTitle() {
+        var renamed = service.rename(7L, conversationId, "查询我的账户余额");
+        assertEquals("查询我的账户余额", renamed.title());
+        assertEquals("查询我的账户余额", service.get(7L, conversationId).title());
+    }
+
+    @Test
+    void rejectRenamingAnotherUsersConversation() {
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.rename(8L, conversationId, "不应修改其他用户的会话"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @Test
+    void rejectSensitiveConversationTitle() {
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.rename(7L, conversationId, "我的 token 是 abcdef123456"));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    }
+
+    @Test
     void onlyRespondToExistingMatchingUserRequestAndDeduplicate() {
         var user = service.appendUserMessage(7L, conversationId,
                 "查询我的余额", "request-123456");
