@@ -1341,3 +1341,256 @@
     font-size: 14px;
   }
 }
+
+
+/* Business module details: readable labels, forms, tables and status chips. */
+.bp-shell.has-conversation-sidebar .business-module-stage .service-eyebrow {
+  color: #587b9d;
+  font-size: 12px;
+  letter-spacing: 1.15px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-toolbar {
+  padding: 18px 22px;
+  gap: 18px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-toolbar-copy p {
+  color: #5c7187;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-stat-card {
+  min-height: 116px;
+  padding: 18px 20px;
+  gap: 8px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-stat-label {
+  color: #5c7187;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-stat-value {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-stat-note {
+  color: #61768b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-panel {
+  padding: 22px 24px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-panel-heading h4 {
+  color: #203c58;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-panel-heading p {
+  color: #60758b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-section-caption {
+  color: #5e7389;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field {
+  color: #3e5872;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field input:not([type="checkbox"]),
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field select,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field textarea,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-input,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-select,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-textarea {
+  min-height: 44px;
+  padding: 11px 13px;
+  color: #263f59;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field textarea,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-textarea {
+  min-height: 108px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-check {
+  color: #4d657d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage button.service-button {
+  min-height: 41px;
+  padding: 9px 15px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-table th {
+  padding: 13px 15px;
+  color: #536b83;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-table td {
+  padding: 14px 15px;
+  color: #344d66;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-status {
+  min-height: 27px;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-empty {
+  min-height: 96px;
+  color: #5e7389;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-alert,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-notice {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-event-heading strong {
+  color: #294560;
+  font-size: 16px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-event-date,
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-date {
+  color: #5d7288;
+  font-size: 14px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-title {
+  font-size: 18px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-budget span {
+  color: #5e7389;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-budget strong {
+  font-size: 20px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-items {
+  color: #536b83;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-product-summary span,
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-plan-summary span,
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-order-detail span {
+  color: #5e7389;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-product-summary strong,
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-order-detail strong {
+  font-size: 15px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-plan-summary p {
+  color: #5e7389;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-record-copy strong {
+  color: #2b4662;
+  font-size: 14px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-record-copy span {
+  color: #5f748a;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .bank-card-kind {
+  color: #d8e7f4;
+  font-size: 11px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .bank-card-id {
+  color: #f0f6fc;
+  font-size: 14px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .bank-card-bottom {
+  color: #d5e4f1;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .card-limit-item span {
+  color: #5e7389;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .card-limit-item strong {
+  color: #244360;
+  font-size: 21px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .card-online-state {
+  color: #4f687f;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@media (max-width: 820px) {
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-two-column {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-stats,
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-field-grid {
+    grid-template-columns: 1fr;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-panel {
+    padding: 17px;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px 17px;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-stage .service-panel-heading {
+    flex-wrap: wrap;
+  }
+}
