@@ -227,6 +227,32 @@ public class ConversationService {
         return new ConversationRow(id, value, "ACTIVE", now, now).view();
     }
 
+    /**
+     * Rename an owned active conversation. The authenticated Java user is
+     * always the ownership boundary; clients cannot supply userId.
+     */
+    @Transactional
+    public ConversationView rename(long userId, String conversationId, String rawTitle) {
+        String id = uuid(conversationId);
+        String value = title(rawTitle);
+        requireActive(userId, id, true);
+        LocalDateTime now = nowUtc();
+        int updated = jdbc.update("""
+                UPDATE agent_conversations
+                SET title=?, updated_at=?
+                WHERE id=? AND user_id=? AND status='ACTIVE'
+                """, value, Timestamp.valueOf(now), id, userId);
+        if (updated != 1) throw notFound();
+
+        List<ConversationRow> rows = jdbc.query("""
+                SELECT id,title,status,created_at,updated_at
+                FROM agent_conversations
+                WHERE id=? AND user_id=? AND status='ACTIVE'
+                """, CONVERSATION_MAPPER, id, userId);
+        if (rows.isEmpty()) throw notFound();
+        return rows.get(0).view();
+    }
+
     @Transactional(readOnly = true)
     public ConversationList list(long userId, int requestedLimit, String opaqueCursor) {
         int limit = pageSize(requestedLimit);
