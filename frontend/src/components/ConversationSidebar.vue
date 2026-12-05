@@ -93,7 +93,7 @@ function formatTime(value) {
       </button>
     </nav>
 
-    <section v-if="activeView === 'chat'" class="sidebar-history" aria-label="最近对话">
+    <section class="sidebar-history" aria-label="最近对话">
       <div class="sidebar-history-heading">
         <span class="sidebar-section-label">最近对话</span>
         <span class="sidebar-history-count">{{ conversations.length }}</span>
