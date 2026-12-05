@@ -6,6 +6,8 @@ const prompt = ref('比较现有模拟理财产品')
 const status = ref(''), error = ref(''), report = ref(null), loading = ref(false)
 const scores = ref({ lossTolerance: 1, horizon: 1, experience: 1 })
 const risk = ref(null)
+const showAllOrders = ref(false)
+const visibleOrders = computed(() => showAllOrders.value ? orders.value : orders.value.slice(0, 5))
 const pendingRequestId = ref('')
 const base = '/api/agent/investments'
 
@@ -201,12 +203,13 @@ function actionLabel(value) {
       <div class="service-panel-heading">
         <div class="service-panel-heading-copy"><h4>最近交易</h4><p>展示银行服务返回的原始订单状态。</p></div>
         <span class="service-section-caption">共 {{ orders.length }} 笔</span>
+        <button v-if="orders.length > 5" class="service-button service-button-quiet" type="button" @click="showAllOrders = !showAllOrders">{{ showAllOrders ? "收起记录" : "查看全部" }}</button>
       </div>
       <div v-if="!orders.length" class="service-empty">暂无理财订单记录。</div>
       <div v-else class="service-table-wrap">
         <table class="service-table">
           <thead><tr><th>订单编号</th><th>产品</th><th>类型</th><th>份额</th><th>金额</th><th>状态</th></tr></thead>
-          <tbody><tr v-for="o in orders" :key="o.orderId">
+          <tbody><tr v-for="o in visibleOrders" :key="o.orderId">
             <td>#{{ o.orderId }}</td><td><strong>{{ o.productName }}</strong></td><td>{{ actionLabel(o.action) }}</td><td>{{ o.units }} 份</td>
             <td>{{ o.amount == null ? '—' : '¥' + o.amount }}</td><td><span class="service-status" :class="statusTone(o.status)">{{ statusLabel(o.status) }}</span></td>
           </tr></tbody>
