@@ -956,3 +956,388 @@
     animation-duration: .01ms !important;
   }
 }
+
+
+/* =========================================================
+   Readability + layout refinement
+   Presentation only: preserve API and approval behavior.
+   Body copy is kept at 14px+; only compact metadata may be 12px.
+   ========================================================= */
+:root {
+  --bp-text-strong: #17334f;
+  --bp-text-body: #344d66;
+  --bp-text-muted: #5d7288;
+  --bp-text-subtle: #6c8095;
+  --bp-text-inverse: #dce8f4;
+  --bp-surface-line: #dfe7f0;
+}
+
+.bp-shell.has-conversation-sidebar {
+  color: var(--bp-text-body);
+  font-size: 15px;
+}
+
+.bp-shell.has-conversation-sidebar .bp-content {
+  padding: 32px clamp(22px, 3.2vw, 50px) 48px;
+}
+
+.bp-shell.has-conversation-sidebar .header-caption,
+.bp-shell.has-conversation-sidebar .header-subtitle {
+  color: #63788e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .header-title,
+.bp-shell.has-conversation-sidebar .header-heading strong {
+  color: var(--bp-text-strong);
+  font-size: 19px;
+}
+
+.bp-shell.has-conversation-sidebar .current-user,
+.bp-shell.has-conversation-sidebar .service-state {
+  color: #526b83;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .settings-trigger,
+.bp-shell.has-conversation-sidebar .task-center-trigger,
+.bp-shell.has-conversation-sidebar .logout-trigger {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+/* Sidebar: make navigation, history and connection status readable. */
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-section-label {
+  color: #a8bdd2;
+  font-size: 12px;
+  letter-spacing: .7px;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-nav-item {
+  min-height: 46px;
+  color: #d0dceb;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-nav-symbol {
+  font-size: 18px;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-state,
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-error {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .conversation-item-title {
+  color: #e0eaf5;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .conversation-item-time {
+  color: #aec1d5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-connection {
+  color: #b7c9dc;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-user-name {
+  color: #e0eaf4;
+  font-size: 13px;
+}
+
+/* Chat: readable body text and input hints without inflating the layout. */
+.bp-shell.has-conversation-sidebar .conversation-overline,
+.bp-shell.has-conversation-sidebar .welcome-kicker {
+  color: #477caf;
+  font-size: 12px;
+  letter-spacing: 1.1px;
+}
+
+.bp-shell.has-conversation-sidebar .conversation-heading h2 {
+  color: var(--bp-text-strong);
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.bp-shell.has-conversation-sidebar .conversation-heading p,
+.bp-shell.has-conversation-sidebar .welcome-description {
+  color: var(--bp-text-muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.bp-shell.has-conversation-sidebar .message-sender {
+  color: #456b91;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .message-sender span {
+  color: #64798e;
+}
+
+.bp-shell.has-conversation-sidebar .bp-bubble {
+  color: #344d66;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.bp-shell.has-conversation-sidebar .bp-thinking {
+  color: #5d748b;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .composer-form input {
+  color: #243f5b;
+  font-size: 15px;
+}
+
+.bp-shell.has-conversation-sidebar .composer-form input::placeholder {
+  color: #71859a;
+  opacity: 1;
+}
+
+.bp-shell.has-conversation-sidebar .composer-form button {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .composer-note,
+.bp-shell.has-conversation-sidebar .composer-connect,
+.bp-shell.has-conversation-sidebar .composer-connect button {
+  color: #657b91;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Business overview: larger descriptions and more balanced card density. */
+.bp-shell.has-conversation-sidebar .business-page-heading h1,
+.bp-shell.has-conversation-sidebar .business-detail-heading h1 {
+  font-size: 36px;
+  line-height: 1.25;
+}
+
+.bp-shell.has-conversation-sidebar .business-page-heading p,
+.bp-shell.has-conversation-sidebar .business-detail-heading p {
+  color: #5f748a;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.bp-shell.has-conversation-sidebar .business-kicker,
+.bp-shell.has-conversation-sidebar .business-detail-kicker,
+.bp-shell.has-conversation-sidebar .business-overline {
+  color: #587da2;
+  font-size: 12px;
+  letter-spacing: 1.15px;
+}
+
+.bp-shell.has-conversation-sidebar .business-overview {
+  padding: clamp(22px, 2.5vw, 32px);
+}
+
+.bp-shell.has-conversation-sidebar .business-overview-top h2 {
+  color: #203c59;
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+.bp-shell.has-conversation-sidebar .business-overview-top p {
+  color: #61768c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-card {
+  min-height: 198px;
+  padding: 22px 23px 19px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-title {
+  color: #203b57;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-entry {
+  color: #657b91;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-description {
+  color: #536b83;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-bottom {
+  color: #60768c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-cta {
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-heading-aside,
+.bp-shell.has-conversation-sidebar .business-safety-note p {
+  color: #5d7389;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Shared business module typography, spacing and controls. */
+.bp-shell.has-conversation-sidebar .business-module-stage {
+  color: var(--bp-text-body);
+  font-size: 14px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage p {
+  color: #5e7389;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage label,
+.bp-shell.has-conversation-sidebar .business-module-stage .service-field {
+  color: #405b75;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage input,
+.bp-shell.has-conversation-sidebar .business-module-stage select,
+.bp-shell.has-conversation-sidebar .business-module-stage textarea {
+  color: #263f59;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage input::placeholder,
+.bp-shell.has-conversation-sidebar .business-module-stage textarea::placeholder {
+  color: #71859a;
+  opacity: 1;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage button {
+  min-height: 40px;
+  padding: 9px 15px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .panel,
+.bp-shell.has-conversation-sidebar .business-module-stage .bp-card,
+.bp-shell.has-conversation-sidebar .business-module-stage .subpanel {
+  padding: 20px 21px !important;
+  border-radius: 14px !important;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage table th {
+  color: #536a81;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage table td {
+  color: #344d66;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Developer console: test IDs are metadata, not the primary heading. */
+.bp-shell.has-conversation-sidebar .developer-page {
+  width: min(1240px, 100%);
+}
+
+.bp-shell.has-conversation-sidebar .developer-heading h1 {
+  font-size: 34px;
+  line-height: 1.25;
+}
+
+.bp-shell.has-conversation-sidebar .developer-heading p,
+.bp-shell.has-conversation-sidebar .developer-notice p {
+  color: #5d7288;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.bp-shell.has-conversation-sidebar .developer-kicker {
+  color: #527ba3;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+}
+
+.bp-shell.has-conversation-sidebar .developer-notice strong {
+  color: #294866;
+  font-size: 14px;
+}
+
+.bp-shell.has-conversation-sidebar .developer-console {
+  padding: clamp(16px, 2vw, 24px);
+}
+
+/* Responsive: avoid cramped columns after increasing readable text sizes. */
+@media (max-width: 1100px) {
+  .bp-shell.has-conversation-sidebar .business-heading-aside {
+    max-width: 290px;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-card {
+    padding: 19px;
+  }
+}
+
+@media (max-width: 820px) {
+  .bp-shell.has-conversation-sidebar .bp-content {
+    padding: 24px 18px 34px;
+  }
+  .bp-shell.has-conversation-sidebar .business-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .bp-shell.has-conversation-sidebar .business-heading-aside {
+    max-width: 100%;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-grid {
+    grid-template-columns: 1fr;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .bp-shell.has-conversation-sidebar .bp-content {
+    padding: 18px 13px 26px;
+  }
+  .bp-shell.has-conversation-sidebar .business-page-heading h1,
+  .bp-shell.has-conversation-sidebar .business-detail-heading h1,
+  .bp-shell.has-conversation-sidebar .developer-heading h1 {
+    font-size: 29px;
+  }
+  .bp-shell.has-conversation-sidebar .business-overview {
+    padding: 18px;
+  }
+  .bp-shell.has-conversation-sidebar .business-overview-top {
+    align-items: flex-start;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-card {
+    padding: 17px;
+  }
+  .bp-shell.has-conversation-sidebar .business-module-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .bp-shell.has-conversation-sidebar .bp-bubble {
+    font-size: 14px;
+  }
+}
