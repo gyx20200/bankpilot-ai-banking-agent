@@ -3,7 +3,7 @@ import D18DemoConsole from "./D18DemoConsole.vue";
 </script>
 
 <template>
-  <div class="developer-page">
+  <main class="developer-page">
     <header class="developer-heading">
       <div class="developer-kicker"><span></span> BANKPILOT / DEVELOPER SPACE</div>
       <h1>开发者工具</h1>
@@ -19,7 +19,7 @@ import D18DemoConsole from "./D18DemoConsole.vue";
     <section class="developer-console">
       <D18DemoConsole />
     </section>
-  </div>
+  </main>
 </template>
 
 <style scoped>

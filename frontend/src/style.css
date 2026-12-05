@@ -1026,7 +1026,7 @@ button,input,select,textarea { font-family:inherit; }
   .bp-shell.has-conversation-sidebar { flex-direction:column; min-height:0; }
   .bp-shell.has-conversation-sidebar > .bp-main {
     width:100%;
-    height:calc(100dvh - 190px);
+    height:calc(100dvh - 174px);
     min-height:360px;
   }
   .bp-header { height:auto; min-height:66px; padding:10px 16px; flex-wrap:wrap; }
@@ -1043,7 +1043,7 @@ button,input,select,textarea { font-family:inherit; }
   .composer-form button { min-width:72px; padding:10px 12px; }
 }
 @media (max-width: 520px) {
-  .bp-shell.has-conversation-sidebar > .bp-main { height:calc(100dvh - 198px); }
+  .bp-shell.has-conversation-sidebar > .bp-main { height:calc(100dvh - 180px); }
   .header-brand-row { font-size:11px; }
   .header-actions { width:100%; justify-content:flex-end; }
   .settings-trigger,.task-center-trigger,.logout-trigger { min-height:32px; padding:6px 9px; font-size:10px; }

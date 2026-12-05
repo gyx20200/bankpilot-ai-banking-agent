@@ -66,7 +66,7 @@ function backToOverview() {
 </script>
 
 <template>
-  <div class="business-page">
+  <main class="business-page">
     <template v-if="!activeItem">
       <header class="business-page-heading">
         <div>
@@ -133,7 +133,7 @@ function backToOverview() {
         <component :is="activeComponent" :key="activeModule" :token="token" />
       </section>
     </template>
-  </div>
+  </main>
 </template>
 
 <style scoped>
