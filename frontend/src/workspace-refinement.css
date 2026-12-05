@@ -1594,3 +1594,39 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* Small metadata should remain compact, but never faint or tiny. */
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-brand-copy span {
+  color: #b1c5d9;
+  font-size: 10.5px;
+  letter-spacing: 1.35px;
+}
+
+.bp-shell.has-conversation-sidebar .bp-sidebar .sidebar-history-count {
+  color: #d1deeb;
+  font-size: 11px;
+}
+
+.bp-shell.has-conversation-sidebar .business-overview-count small {
+  color: #5d7288;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .service-stat-note {
+  font-size: 12.5px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .life-plan-date span {
+  color: #2b648f;
+  font-size: 12px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-order-total span {
+  color: #536d86;
+  font-size: 13px;
+}
+
+.bp-shell.has-conversation-sidebar .business-module-stage .birthday-step-number {
+  font-size: 14px;
+}
