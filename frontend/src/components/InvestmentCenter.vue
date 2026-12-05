@@ -65,7 +65,8 @@ watch(() => props.token, () => {
   products.value = []; portfolio.value = []; orders.value = []; risk.value = null
   report.value = null; status.value = ''; pendingRequestId.value = ''
   if (props.token) refresh()
-}, { immediate
+}, { immediate: true })
+
 const totalMarketValue = computed(() =>
   portfolio.value.reduce((sum, item) => sum + Number(item.demoMarketValue || 0), 0)
 )
@@ -90,7 +91,6 @@ function statusTone(value) {
 function actionLabel(value) {
   return value === 'BUY' ? '申购' : value === 'REDEEM' ? '赎回' : (value || '—')
 }
-: true })
 </script>
 
 <template>
