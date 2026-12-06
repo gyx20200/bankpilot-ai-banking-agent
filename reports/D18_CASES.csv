@@ -1,0 +1,9 @@
+case_id,scenario,owner,expected,actual,result,evidence
+D18-01,转账与审批,A+B,待审批不扣款；确认至多一次成功流水,,PENDING,
+D18-02,月度分析与多轮上下文,B,十月收支来自MySQL；“那9月呢”正确继承,,PENDING,
+D18-03,订阅巡检与取消,B,订阅查询来源Java；取消经过本人确认,,PENDING,
+D18-04,模拟理财申购赎回,A+B,正确持仓资金变动；重复确认不重复成交,,PENDING,
+D18-05,模拟卡片管理,A+B,申请状态/锁卡OTP/限额/用户隔离正确,,PENDING,
+D18-06,生日记忆预算与模拟采购,A+B,明确同意；模拟订单；提醒；真实余额不变,,PENDING,
+D18-07,RAG/MCP/Skills/Baseline,B,证据来源正确；MCP只读；Skill质量验证,,PENDING,
+D18-08,全量回归与一致性,A+B,Java/Python/Vue与12条SQL均通过,,PENDING,

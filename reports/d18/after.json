@@ -1,0 +1,159 @@
+{
+  "mode": "compare",
+  "utc": "2026-12-04T04:24:46.126714+00:00",
+  "note": "GET only. Fingerprints/counts, never token or raw account data.",
+  "java": {
+    "identity": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "feb676c9e360f6500245ab54b4c336a822eb12e844d61f809e760a65c5fd95ce"
+    },
+    "balance": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "665935b998ae1a436d4e58bf42565115084c4023c60f0b7c2818c998e65240ad"
+    },
+    "transactions": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 22,
+      "fingerprint_sha256": "b9f80afb76037ff3919ad6f89d15066b1ae67ecec245836b8af4eee1f1a8e07c"
+    },
+    "subscriptions": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 4,
+      "fingerprint_sha256": "4e9cb1a04c4e592f42b6a889b539dcc32ce2a641eafc3ff7b870158206b8ce0d"
+    },
+    "monthly_analytics": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "1a7fe741039d85f95b2700ac820ddbc9a5cf4e62692b6639be0381d831efe3c2"
+    },
+    "investment_products": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 3,
+      "fingerprint_sha256": "05e157f0ef7a4176fc4bbbfd8131de5b9b783fb0df9b95e376b88883fe21738e"
+    },
+    "investment_positions": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 1,
+      "fingerprint_sha256": "6e32aaa7eb81058da9834301487dae8893e30048192ed0ceb89cc6c3a3ba655c"
+    },
+    "investment_orders": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 7,
+      "fingerprint_sha256": "232eb7678c3742a184c7c61e6f1dacf3c16655de02fa62d94c7fae24b71825e8"
+    },
+    "cards": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 1,
+      "fingerprint_sha256": "8a65b69705c0fe5a8a5fb11a61f2366a2c8a4e437e6cbb8867703b7645cd72f9"
+    },
+    "card_applications": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 1,
+      "fingerprint_sha256": "24914a18fef3f8603841878cca72797fbcc1c36012f19b7be8e7cdf5f5c1be1d"
+    },
+    "life_events": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 0,
+      "fingerprint_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "life_reservations": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 1,
+      "fingerprint_sha256": "8f7344d916f238b61db0e7106fcad635a07d5cc64fa4edbe370f756742bab953"
+    },
+    "life_summary": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "456de175c91d15424fa1529632e5c25ad2af456fc3f8b5a5c058269de2992a38"
+    },
+    "birthday_products": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 3,
+      "fingerprint_sha256": "ee6f7a8ec73e3e746ff6f8a619414ad88c7e5a1f88e4824182435f70f958da02"
+    },
+    "birthday_orders": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 0,
+      "fingerprint_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "birthday_tasks": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 0,
+      "fingerprint_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "agent": {
+    "agent_health": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "9c0da2e36c34f480c68eb54888c7dadb825a264f2bbeb8d8326a75b102e8ff35"
+    },
+    "skills_catalog": {
+      "status": 200,
+      "pass": true,
+      "shape": "dict",
+      "fingerprint_sha256": "5e85b5c7819f2dc1db01d5bb6bc4718779b3c12734474347494b97dee480111e"
+    },
+    "agent_life_events": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 0,
+      "fingerprint_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "agent_birthday_products": {
+      "status": 200,
+      "pass": true,
+      "shape": "list",
+      "count": 3,
+      "fingerprint_sha256": "ee6f7a8ec73e3e746ff6f8a619414ad88c7e5a1f88e4824182435f70f958da02"
+    }
+  },
+  "compared": {
+    "balance": "PASS",
+    "transactions": "PASS",
+    "subscriptions": "PASS",
+    "investment_positions": "PASS",
+    "investment_orders": "PASS",
+    "cards": "PASS",
+    "card_applications": "PASS",
+    "life_events": "PASS",
+    "life_reservations": "PASS",
+    "life_summary": "PASS",
+    "birthday_orders": "PASS",
+    "birthday_tasks": "PASS"
+  },
+  "overall": "PASS",
+  "failures": []
+}
