@@ -1,0 +1,31 @@
+{
+  "environment": "local-test",
+  "base_url": "http://127.0.0.1:8080",
+  "token_env": "D19_TOKEN_A",
+  "cases": [
+    {
+      "name": "replace_with_existing_prepare_endpoint",
+      "enabled": false,
+      "method": "POST",
+      "path": "/REPLACE_WITH_REAL_LOCAL_TEST_ENDPOINT",
+      "body": {
+        "amount": 100,
+        "note": "D19 dedicated local test only"
+      },
+      "idempotency": {
+        "location": "body",
+        "field": "requestId",
+        "prefix": "D19-REPLAY"
+      },
+      "concurrency": 8,
+      "expected_statuses": [
+        200,
+        201,
+        202,
+        409
+      ],
+      "operation_id_path": "orderId"
+    }
+  ],
+  "safety": "必须替换成现有接口、专用测试账户和专用 D19 测试数据库。默认 enabled=false。不要用真实账户、生产地址或真实 OTP。"
+}

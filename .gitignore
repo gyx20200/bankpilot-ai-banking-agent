@@ -50,6 +50,3 @@ agent-service/data/
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite-journal
-
-# Vite dependency optimization cache
-.vite/

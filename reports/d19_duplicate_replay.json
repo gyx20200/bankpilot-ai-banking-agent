@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-06T06:12:32.721271+00:00",
+  "results": [
+    {
+      "name": "investment_prepare_d19",
+      "method": "POST",
+      "path": "/api/demo/investments/orders/prepare",
+      "concurrency": 8,
+      "status_counts": {
+        "200": 8
+      },
+      "operation_ids": [
+        "10"
+      ],
+      "latency_ms": [
+        137.92,
+        130.76,
+        135.31,
+        133.75,
+        129.5,
+        36.83,
+        37.43,
+        37.91
+      ],
+      "errors": [],
+      "result": "PASS",
+      "note": "没有返回 operation_id 时必须再查数据库订单/流水；不能仅凭 HTTP 200 宣称幂等通过。"
+    }
+  ]
+}

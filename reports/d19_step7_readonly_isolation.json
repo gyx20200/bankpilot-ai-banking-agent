@@ -1,0 +1,38 @@
+﻿{
+    "generatedAt":  "2026-12-06 14:59:36",
+    "environment":  "bankpilot_d19_test",
+    "users":  [
+                  {
+                      "userId":  4,
+                      "username":  "gongqi"
+                  },
+                  {
+                      "userId":  3,
+                      "username":  "guoliu"
+                  }
+              ],
+    "subscriptions":  {
+                          "A":  7,
+                          "B":  4
+                      },
+    "payees":  {
+                   "A":  2,
+                   "B":  3
+               },
+    "portfolios":  {
+                       "A":  1,
+                       "B":  0
+                   },
+    "orders":  {
+                   "A":  10,
+                   "B":  0
+               },
+    "crossAccess":  [
+                        {
+                            "Test":  "B_READ_A_ORDER",
+                            "OrderId":  10,
+                            "HttpStatus":  404,
+                            "Result":  "PASS"
+                        }
+                    ]
+}

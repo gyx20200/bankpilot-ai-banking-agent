@@ -141,17 +141,6 @@ async function loadConversations() {
   }
 }
 
-function buildConversationTitle(content) {
-  const safe = String(content || "")
-    .replace(/\bBearer\s+\S+/gi, "")
-    .replace(/\b1[3-9]\d{9}\b/g, "")
-    .replace(/\b\d{16,19}\b/g, "")
-    .replace(/(?:password|passwd|pwd|access[_-]?token|token|otp|验证码|密码)\s*(?:[:：=]|是|为)\s*[^\s，,。;；]+/giu, "敏感信息")
-    .replace(/\s+/g, " ")
-    .trim();
-  return safe.slice(0, 28).trim() || "银行业务咨询";
-}
-
 async function createConversation() {
   if (
     !isAuthenticated.value ||
@@ -495,7 +484,6 @@ async function send() {
   busy.value = true
   input.value = ''
   let userMessagePersisted = false
-  const isFirstUserMessage = !messages.value.some((item) => item.role === "user")
 
   try {
     // Create a persistent conversation on the first message.
@@ -554,21 +542,6 @@ async function send() {
       persisted: true,
     })
 
-    // Auto-name a conversation from its first user message. A title update is
-    // cosmetic only: failure must never block the banking workflow.
-    if (isFirstUserMessage) {
-      try {
-        await req(
-          "/api/agent/conversations/" + encodeURIComponent(activeConversationId.value),
-          'PATCH',
-          { title: buildConversationTitle(message) },
-          20000,
-        )
-        await loadConversations()
-      } catch {
-        // Keep the original title if the optional rename request fails.
-      }
-    }
 
     await scroll()
 

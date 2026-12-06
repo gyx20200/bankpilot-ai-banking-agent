@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-06T04:53:47.211876+00:00",
+  "mode": "GET_ONLY_LOCALHOST",
+  "overall": "PASS",
+  "results": [
+    {
+      "name": "vue_home",
+      "url": "http://127.0.0.1:5173/",
+      "requests": 30,
+      "concurrency": 5,
+      "success": 30,
+      "failure": 0,
+      "success_rate": 1.0,
+      "avg_ms": 22.96,
+      "p50_ms": 6.61,
+      "p95_ms": 89.11,
+      "max_ms": 90.52,
+      "status_counts": {
+        "200": 30
+      },
+      "errors": [],
+      "result": "PASS"
+    },
+    {
+      "name": "java_health",
+      "url": "http://127.0.0.1:8080/api/demo/health",
+      "requests": 30,
+      "concurrency": 5,
+      "success": 30,
+      "failure": 0,
+      "success_rate": 1.0,
+      "avg_ms": 4.2,
+      "p50_ms": 3.44,
+      "p95_ms": 5.51,
+      "max_ms": 22.87,
+      "status_counts": {
+        "200": 30
+      },
+      "errors": [],
+      "result": "PASS"
+    },
+    {
+      "name": "fastapi_health",
+      "url": "http://127.0.0.1:8000/api/agent/health",
+      "requests": 30,
+      "concurrency": 5,
+      "success": 30,
+      "failure": 0,
+      "success_rate": 1.0,
+      "avg_ms": 8.94,
+      "p50_ms": 3.8,
+      "p95_ms": 27.49,
+      "max_ms": 30.46,
+      "status_counts": {
+        "200": 30
+      },
+      "errors": [],
+      "result": "PASS"
+    }
+  ]
+}

@@ -29,11 +29,6 @@ class CreateConversation(BaseModel):
     title: str = Field(default="新会话", max_length=100)
 
 
-class UpdateConversation(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    title: str = Field(min_length=1, max_length=100)
-
-
 class UserMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     content: str = Field(min_length=1, max_length=2000)
@@ -98,19 +93,6 @@ async def get_conversation(
         authorization: str | None = Header(default=None)):
     return await forward(
         "GET", f"/{conversation_id}", authorization
-    )
-
-
-@router.patch("/{conversation_id}")
-async def rename_conversation(
-        conversation_id: UUID,
-        body: UpdateConversation,
-        authorization: str | None = Header(default=None)):
-    return await forward(
-        "PATCH",
-        f"/{conversation_id}",
-        authorization,
-        body.model_dump(),
     )
 
 

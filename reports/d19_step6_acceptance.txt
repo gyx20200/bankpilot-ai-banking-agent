@@ -1,0 +1,30 @@
+﻿D19 STEP 6 - IDEMPOTENCY TEST
+
+Environment: Local Test
+User: A
+Service: Java Banking Backend
+
+Endpoint:
+POST /api/demo/investments/orders/prepare
+
+Product ID: 101
+Action: BUY
+Units: 1.00
+Concurrency: 8
+
+HTTP Status:
+200: 8
+
+Operation IDs:
+10
+
+Result:
+PASS
+
+Exit Code:
+0
+
+Note:
+All 8 concurrent requests returned the same operation ID.
+Database verification is required for final acceptance.
+No confirmation or settlement operation was executed.
