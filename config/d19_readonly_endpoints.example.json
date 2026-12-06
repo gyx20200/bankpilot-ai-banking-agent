@@ -1,0 +1,29 @@
+{
+  "endpoints": [
+    {
+      "name": "vue_home",
+      "enabled": true,
+      "url": "http://127.0.0.1:5173/",
+      "expected_statuses": [
+        200
+      ]
+    },
+    {
+      "name": "java_health",
+      "enabled": false,
+      "url": "http://127.0.0.1:8080/actuator/health",
+      "expected_statuses": [
+        200
+      ]
+    },
+    {
+      "name": "fastapi_health",
+      "enabled": false,
+      "url": "http://127.0.0.1:8000/health",
+      "expected_statuses": [
+        200
+      ]
+    }
+  ],
+  "note": "先确认项目实际 health route。不存在的路径保持 enabled=false，替换为真实 GET health/只读接口后再启用。token_env 可填写 D19_TOKEN_A。"
+}

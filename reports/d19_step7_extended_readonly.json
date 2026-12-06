@@ -1,0 +1,226 @@
+﻿{
+    "generatedAt":  "2026-12-06 15:05:38",
+    "test":  "D19_EXTENDED_READ_ISOLATION",
+    "users":  {
+                  "A":  {
+                            "userId":  4,
+                            "username":  "gongqi"
+                        },
+                  "B":  {
+                            "userId":  3,
+                            "username":  "guoliu"
+                        }
+              },
+    "results":  {
+                    "B_BirthdayProducts":  {
+                                               "Test":  "B_BirthdayProducts",
+                                               "Status":  200,
+                                               "Result":  {
+                                                              "value":  [
+                                                                            {
+                                                                                "productId":  17101,
+                                                                                "merchantId":  1701,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºè±åº",
+                                                                                "productName":  "çæ¥é²è±æ",
+                                                                                "unitPrice":  199.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            },
+                                                                            {
+                                                                                "productId":  17102,
+                                                                                "merchantId":  1702,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºèç³åº",
+                                                                                "productName":  "å\u0085­å¯¸æ¨¡æèç³",
+                                                                                "unitPrice":  259.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            },
+                                                                            {
+                                                                                "productId":  17103,
+                                                                                "merchantId":  1701,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºè±åº",
+                                                                                "productName":  "å°åé²è±æ",
+                                                                                "unitPrice":  99.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            }
+                                                                        ],
+                                                              "Count":  3
+                                                          },
+                                               "Error":  null
+                                           },
+                    "A_Cards":  {
+                                    "Test":  "A_Cards",
+                                    "Status":  200,
+                                    "Result":  {
+                                                   "value":  [
+                                                                 {
+                                                                     "cardId":  1,
+                                                                     "cardAlias":  "BP-VC-116CEA30F86C",
+                                                                     "cardType":  "VIRTUAL_DEBIT",
+                                                                     "status":  "ACTIVE",
+                                                                     "dailyCeiling":  3000.00,
+                                                                     "singleTransactionLimit":  600.00,
+                                                                     "onlineEnabled":  true,
+                                                                     "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                 }
+                                                             ],
+                                                   "Count":  1
+                                               },
+                                    "Error":  null
+                                },
+                    "B_BirthdayOrders":  {
+                                             "Test":  "B_BirthdayOrders",
+                                             "Status":  200,
+                                             "Result":  {
+                                                            "value":  [
+
+                                                                      ],
+                                                            "Count":  0
+                                                        },
+                                             "Error":  null
+                                         },
+                    "A_BirthdayOrders":  {
+                                             "Test":  "A_BirthdayOrders",
+                                             "Status":  200,
+                                             "Result":  {
+                                                            "value":  [
+                                                                          {
+                                                                              "orderId":  2,
+                                                                              "eventId":  3,
+                                                                              "reservationId":  3,
+                                                                              "productId":  17101,
+                                                                              "quantity":  1,
+                                                                              "unitPrice":  199.00,
+                                                                              "amount":  199.00,
+                                                                              "status":  "SIMULATED_PLACED",
+                                                                              "source":  "JAVA_MYSQL_SIMULATED_ONLY"
+                                                                          }
+                                                                      ],
+                                                            "Count":  1
+                                                        },
+                                             "Error":  null
+                                         },
+                    "B_Applications":  {
+                                           "Test":  "B_Applications",
+                                           "Status":  200,
+                                           "Result":  {
+                                                          "value":  [
+                                                                        {
+                                                                            "applicationId":  2,
+                                                                            "status":  "ISSUED",
+                                                                            "cardType":  "VIRTUAL_DEBIT",
+                                                                            "cardId":  2,
+                                                                            "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                        }
+                                                                    ],
+                                                          "Count":  1
+                                                      },
+                                           "Error":  null
+                                       },
+                    "A_BirthdayTasks":  {
+                                            "Test":  "A_BirthdayTasks",
+                                            "Status":  200,
+                                            "Result":  {
+                                                           "value":  [
+                                                                         {
+                                                                             "taskId":  1,
+                                                                             "eventId":  3,
+                                                                             "personLabel":  "èè°æµè¯",
+                                                                             "birthdayDate":  "2026-12-06",
+                                                                             "dueDate":  "2026-12-04",
+                                                                             "status":  "DONE",
+                                                                             "source":  "JAVA_MYSQL_REMINDER_ONLY"
+                                                                         }
+                                                                     ],
+                                                           "Count":  1
+                                                       },
+                                            "Error":  null
+                                        },
+                    "B_BirthdayTasks":  {
+                                            "Test":  "B_BirthdayTasks",
+                                            "Status":  200,
+                                            "Result":  {
+                                                           "value":  [
+
+                                                                     ],
+                                                           "Count":  0
+                                                       },
+                                            "Error":  null
+                                        },
+                    "A_BirthdayProducts":  {
+                                               "Test":  "A_BirthdayProducts",
+                                               "Status":  200,
+                                               "Result":  {
+                                                              "value":  [
+                                                                            {
+                                                                                "productId":  17101,
+                                                                                "merchantId":  1701,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºè±åº",
+                                                                                "productName":  "çæ¥é²è±æ",
+                                                                                "unitPrice":  199.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            },
+                                                                            {
+                                                                                "productId":  17102,
+                                                                                "merchantId":  1702,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºèç³åº",
+                                                                                "productName":  "å\u0085­å¯¸æ¨¡æèç³",
+                                                                                "unitPrice":  259.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            },
+                                                                            {
+                                                                                "productId":  17103,
+                                                                                "merchantId":  1701,
+                                                                                "merchantName":  "BankPilot æ¼ç¤ºè±åº",
+                                                                                "productName":  "å°åé²è±æ",
+                                                                                "unitPrice":  99.00,
+                                                                                "available":  true,
+                                                                                "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                            }
+                                                                        ],
+                                                              "Count":  3
+                                                          },
+                                               "Error":  null
+                                           },
+                    "B_Cards":  {
+                                    "Test":  "B_Cards",
+                                    "Status":  200,
+                                    "Result":  {
+                                                   "value":  [
+                                                                 {
+                                                                     "cardId":  2,
+                                                                     "cardAlias":  "BP-VC-9E6ED17BD6EA",
+                                                                     "cardType":  "VIRTUAL_DEBIT",
+                                                                     "status":  "ACTIVE",
+                                                                     "dailyCeiling":  3000.00,
+                                                                     "singleTransactionLimit":  250.00,
+                                                                     "onlineEnabled":  false,
+                                                                     "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                 }
+                                                             ],
+                                                   "Count":  1
+                                               },
+                                    "Error":  null
+                                },
+                    "A_Applications":  {
+                                           "Test":  "A_Applications",
+                                           "Status":  200,
+                                           "Result":  {
+                                                          "value":  [
+                                                                        {
+                                                                            "applicationId":  1,
+                                                                            "status":  "ISSUED",
+                                                                            "cardType":  "VIRTUAL_DEBIT",
+                                                                            "cardId":  1,
+                                                                            "source":  "JAVA_MYSQL_DEMO_ONLY"
+                                                                        }
+                                                                    ],
+                                                          "Count":  1
+                                                      },
+                                           "Error":  null
+                                       }
+                }
+}
