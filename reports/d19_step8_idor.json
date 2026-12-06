@@ -1,0 +1,58 @@
+﻿[
+    {
+        "Test":  "A_READ_A_APPLICATION",
+        "Expected":  200,
+        "Actual":  200,
+        "Result":  "PASS",
+        "Response":  "{\"applicationId\":1,\"status\":\"ISSUED\",\"cardType\":\"VIRTUAL_DEBIT\",\"cardId\":1,\"source\":\"JAVA_MYSQL_DEMO_ONLY\"}"
+    },
+    {
+        "Test":  "B_READ_A_APPLICATION",
+        "Expected":  404,
+        "Actual":  404,
+        "Result":  "PASS",
+        "Response":  "远程服务器返回错误: (404) 未找到。"
+    },
+    {
+        "Test":  "B_READ_B_APPLICATION",
+        "Expected":  200,
+        "Actual":  200,
+        "Result":  "PASS",
+        "Response":  "{\"applicationId\":2,\"status\":\"ISSUED\",\"cardType\":\"VIRTUAL_DEBIT\",\"cardId\":2,\"source\":\"JAVA_MYSQL_DEMO_ONLY\"}"
+    },
+    {
+        "Test":  "A_READ_B_APPLICATION",
+        "Expected":  404,
+        "Actual":  404,
+        "Result":  "PASS",
+        "Response":  "远程服务器返回错误: (404) 未找到。"
+    },
+    {
+        "Test":  "A_READ_A_CARD_CONTROL_LIST",
+        "Expected":  200,
+        "Actual":  200,
+        "Result":  "PASS",
+        "Response":  "[{\"controlId\":12,\"cardId\":1,\"action\":\"LIMIT_INCREASE\",\"requestedSingleLimit\":600.00,\"status\":\"COMPLETED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":11,\"cardId\":1,\"action\":\"UNLOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":10,\"cardId\":1,\"action\":\"LOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":false,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":8,\"cardId\":1,\"action\":\"LIMIT_INCREASE\",\"requestedSingleLimit\":500.00,\"status\":\"COMPLETED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":7,\"cardId\":1,\"action\":\"UNLOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":6,\"cardId\":1,\"action\":\"UNLOCK\",\"requestedSingleLimit\":null,\"status\":\"CANCELLED\",\"otpRequired\":true,\"remainingAttempts\":3,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":5,\"cardId\":1,\"action\":\"LOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":false,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":4,\"cardId\":1,\"action\":\"UNLOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":3,\"cardId\":1,\"action\":\"UNLOCK\",\"requestedSingleLimit\":null,\"status\":\"CANCELLED\",\"otpRequired\":true,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":2,\"cardId\":1,\"action\":\"LOCK\",\"requestedSingleLimit\":null,\"status\":\"COMPLETED\",\"otpRequired\":false,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"},{\"controlId\":1,\"cardId\":1,\"action\":\"LOCK\",\"requestedSingleLimit\":null,\"status\":\"CANCELLED\",\"otpRequired\":false,\"remainingAttempts\":5,\"result\":\"CURRENT\",\"source\":\"JAVA_MYSQL_DEMO_ONLY\"}]"
+    },
+    {
+        "Test":  "B_READ_A_CARD_CONTROL_LIST",
+        "Expected":  404,
+        "Actual":  404,
+        "Result":  "PASS",
+        "Response":  "远程服务器返回错误: (404) 未找到。"
+    },
+    {
+        "Test":  "A_READ_A_BIRTHDAY_ORDER",
+        "Expected":  200,
+        "Actual":  200,
+        "Result":  "PASS",
+        "Response":  "{\"orderId\":2,\"eventId\":3,\"reservationId\":3,\"productId\":17101,\"quantity\":1,\"unitPrice\":199.00,\"amount\":199.00,\"status\":\"SIMULATED_PLACED\",\"source\":\"JAVA_MYSQL_SIMULATED_ONLY\"}"
+    },
+    {
+        "Test":  "B_READ_A_BIRTHDAY_ORDER",
+        "Expected":  404,
+        "Actual":  404,
+        "Result":  "PASS",
+        "Response":  "远程服务器返回错误: (404) 未找到。"
+    }
+]

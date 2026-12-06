@@ -1,0 +1,31 @@
+﻿D19 STEP 5 - READONLY LOAD TEST
+
+Environment: Local Test
+Vue: 127.0.0.1:5173
+Java: 127.0.0.1:8080
+FastAPI: 127.0.0.1:8000
+
+Concurrency:
+5, 10, 20
+
+Requests:
+30, 60, 100
+
+Endpoints:
+vue_home
+java_health
+fastapi_health
+
+Overall:
+9/9 endpoint-round tests PASS
+All observed success rates: 100%
+
+Reports:
+d19_readonly_c5_final.json
+d19_readonly_c10.json
+d19_readonly_c20.json
+d19_readonly_summary.csv
+
+Note:
+Read-only GET tests only.
+Does not establish write-operation concurrency performance.

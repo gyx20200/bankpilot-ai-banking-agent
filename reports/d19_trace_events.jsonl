@@ -1,0 +1,52 @@
+{"traceId": "d241036528b04311b443980d9bb65fee", "stage": "retrieval", "status": "OK", "durationMs": 13049.98, "service": "agent", "event": "retrieval"}
+{"traceId": "d241036528b04311b443980d9bb65fee", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 5831.66, "service": "agent", "event": "rerank"}
+{"traceId": "d241036528b04311b443980d9bb65fee", "stage": "generation", "evidenceCount": 2, "status": "ERROR", "errorType": "RagAnswerError", "durationMs": 10652.71, "service": "agent", "event": "generation"}
+{"traceId": "287c4e1000c34f13b95584ea5def1fc2", "stage": "retrieval", "status": "OK", "durationMs": 18.99, "service": "agent", "event": "retrieval"}
+{"traceId": "287c4e1000c34f13b95584ea5def1fc2", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 92.42, "service": "agent", "event": "rerank"}
+{"traceId": "287c4e1000c34f13b95584ea5def1fc2", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 6513.69, "service": "agent", "event": "generation"}
+{"traceId": "287c4e1000c34f13b95584ea5def1fc2", "stage": "verification", "status": "OK", "durationMs": 0.04, "service": "agent", "event": "verification"}
+{"traceId": "287c4e1000c34f13b95584ea5def1fc2", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "16be185c6e054d9c9f636f21c630a995", "stage": "retrieval", "status": "OK", "durationMs": 12715.77, "service": "agent", "event": "retrieval"}
+{"traceId": "16be185c6e054d9c9f636f21c630a995", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 6330.99, "service": "agent", "event": "rerank"}
+{"traceId": "16be185c6e054d9c9f636f21c630a995", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 6993.03, "service": "agent", "event": "generation"}
+{"traceId": "16be185c6e054d9c9f636f21c630a995", "stage": "verification", "status": "OK", "durationMs": 0.07, "service": "agent", "event": "verification"}
+{"traceId": "16be185c6e054d9c9f636f21c630a995", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "ca879b96d7d04d7d9bced8fdbf9f3b41", "stage": "retrieval", "status": "OK", "durationMs": 11946.31, "service": "agent", "event": "retrieval"}
+{"traceId": "ca879b96d7d04d7d9bced8fdbf9f3b41", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 5559.04, "service": "agent", "event": "rerank"}
+{"traceId": "ca879b96d7d04d7d9bced8fdbf9f3b41", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 5819.39, "service": "agent", "event": "generation"}
+{"traceId": "ca879b96d7d04d7d9bced8fdbf9f3b41", "stage": "verification", "status": "OK", "durationMs": 0.1, "service": "agent", "event": "verification"}
+{"traceId": "ca879b96d7d04d7d9bced8fdbf9f3b41", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "47ea600f00a540c28538371bdc3f8671", "stage": "retrieval", "status": "OK", "durationMs": 21.1, "service": "agent", "event": "retrieval"}
+{"traceId": "47ea600f00a540c28538371bdc3f8671", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 94.39, "service": "agent", "event": "rerank"}
+{"traceId": "47ea600f00a540c28538371bdc3f8671", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 6163.11, "service": "agent", "event": "generation"}
+{"traceId": "47ea600f00a540c28538371bdc3f8671", "stage": "verification", "status": "OK", "durationMs": 0.06, "service": "agent", "event": "verification"}
+{"traceId": "47ea600f00a540c28538371bdc3f8671", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "e5878622617f4aba9d2a5d1c9f5fd33c", "stage": "retrieval", "status": "OK", "durationMs": 17.22, "service": "agent", "event": "retrieval"}
+{"traceId": "e5878622617f4aba9d2a5d1c9f5fd33c", "stage": "rerank", "rerankMode": "on", "retrievedCount": 1, "status": "OK", "durationMs": 50.31, "service": "agent", "event": "rerank"}
+{"traceId": "e5878622617f4aba9d2a5d1c9f5fd33c", "stage": "generation", "evidenceCount": 1, "status": "OK", "durationMs": 4985.8, "service": "agent", "event": "generation"}
+{"traceId": "e5878622617f4aba9d2a5d1c9f5fd33c", "stage": "verification", "status": "OK", "durationMs": 0.06, "service": "agent", "event": "verification"}
+{"traceId": "e5878622617f4aba9d2a5d1c9f5fd33c", "stage": "completed", "grounded": false, "reasonCode": "UNSUPPORTED_NUMERIC_FACT", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "8d5ee5aceb9b4c73810c442489607ab6", "stage": "retrieval", "status": "OK", "durationMs": 17490.29, "service": "agent", "event": "retrieval"}
+{"traceId": "8d5ee5aceb9b4c73810c442489607ab6", "stage": "rerank", "rerankMode": "on", "retrievedCount": 1, "status": "OK", "durationMs": 8564.36, "service": "agent", "event": "rerank"}
+{"traceId": "8d5ee5aceb9b4c73810c442489607ab6", "stage": "generation", "evidenceCount": 1, "status": "OK", "durationMs": 6429.88, "service": "agent", "event": "generation"}
+{"traceId": "8d5ee5aceb9b4c73810c442489607ab6", "stage": "verification", "status": "OK", "durationMs": 0.04, "service": "agent", "event": "verification"}
+{"traceId": "8d5ee5aceb9b4c73810c442489607ab6", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "2ddc3c1afa8f43918fac357a76a90a99", "stage": "retrieval", "status": "OK", "durationMs": 51540.66, "service": "agent", "event": "retrieval"}
+{"traceId": "2ddc3c1afa8f43918fac357a76a90a99", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 18290.81, "service": "agent", "event": "rerank"}
+{"traceId": "2ddc3c1afa8f43918fac357a76a90a99", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 10914.31, "service": "agent", "event": "generation"}
+{"traceId": "2ddc3c1afa8f43918fac357a76a90a99", "stage": "verification", "status": "OK", "durationMs": 0.05, "service": "agent", "event": "verification"}
+{"traceId": "2ddc3c1afa8f43918fac357a76a90a99", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "c1cbd920f6de4f8dadef783ae581facd", "stage": "retrieval", "status": "OK", "durationMs": 23975.25, "service": "agent", "event": "retrieval"}
+{"traceId": "c1cbd920f6de4f8dadef783ae581facd", "stage": "completed", "grounded": false, "reasonCode": "NO_EVIDENCE", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "2f547e73c31e42189e826dd7d5b09c15", "stage": "retrieval", "status": "OK", "durationMs": 20586.03, "service": "agent", "event": "retrieval"}
+{"traceId": "2f547e73c31e42189e826dd7d5b09c15", "stage": "completed", "grounded": false, "reasonCode": "NO_EVIDENCE", "status": "OK", "durationMs": 0.02, "service": "agent", "event": "completed"}
+{"traceId": "31bd08117b8d405fa7a5a3670d46ca9f", "stage": "retrieval", "status": "OK", "durationMs": 22.37, "service": "agent", "event": "retrieval"}
+{"traceId": "31bd08117b8d405fa7a5a3670d46ca9f", "stage": "rerank", "rerankMode": "on", "retrievedCount": 2, "status": "OK", "durationMs": 11357.97, "service": "agent", "event": "rerank"}
+{"traceId": "31bd08117b8d405fa7a5a3670d46ca9f", "stage": "generation", "evidenceCount": 2, "status": "OK", "durationMs": 4691.18, "service": "agent", "event": "generation"}
+{"traceId": "31bd08117b8d405fa7a5a3670d46ca9f", "stage": "verification", "status": "OK", "durationMs": 0.06, "service": "agent", "event": "verification"}
+{"traceId": "31bd08117b8d405fa7a5a3670d46ca9f", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
+{"traceId": "7b6cadb674564bbcb60b60a23a11dda9", "stage": "retrieval", "status": "OK", "durationMs": 18.14, "service": "agent", "event": "retrieval"}
+{"traceId": "7b6cadb674564bbcb60b60a23a11dda9", "stage": "rerank", "rerankMode": "on", "retrievedCount": 1, "status": "OK", "durationMs": 52.77, "service": "agent", "event": "rerank"}
+{"traceId": "7b6cadb674564bbcb60b60a23a11dda9", "stage": "generation", "evidenceCount": 1, "status": "OK", "durationMs": 6155.15, "service": "agent", "event": "generation"}
+{"traceId": "7b6cadb674564bbcb60b60a23a11dda9", "stage": "verification", "status": "OK", "durationMs": 0.05, "service": "agent", "event": "verification"}
+{"traceId": "7b6cadb674564bbcb60b60a23a11dda9", "stage": "completed", "grounded": true, "reasonCode": "NUMERIC_CHECK_PASSED", "status": "OK", "durationMs": 0.01, "service": "agent", "event": "completed"}
