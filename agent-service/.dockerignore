@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+.env
+.env.*
+!.env.example
+requirements-rag.txt
+tests/
+*.md
+.cache/

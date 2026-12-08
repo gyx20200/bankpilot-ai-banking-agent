@@ -23,48 +23,53 @@ FastAPI 网关（8000）
 
 开发时也可将银行 API 切换至独立的 **Python 内存 Mock（18080）**，用于不依赖 MySQL 的 UI/Agent 演示。Mock 重启即清空账户与预约，不能替代正式数据库持久化验证。
 
-## 核心功能
+### 三个设计亮点（为什么这个项目不是"套壳"）
 
-| 模块 | 用户能做什么 | 关键约束 |
-| --- | --- | --- |
-| 多用户账户 | 注册、登录、退出、查询本人的账户 | 注册后需单独登录；账号按已验证 Token 隔离；新账户初始模拟余额 ¥10,000 |
-| 账户查询 | 查询余额、最近交易、常用收款人 | 数据来自银行接口，不由模型捏造 |
-| 月度收支 | 查询指定月份收入、支出、净现金流及分类汇总 | Java/MySQL 统计，Agent 仅组织结果 |
-| 订阅代扣 | 查询订阅、申请取消 | 取消属于敏感写操作，需用户确认与后端核验 |
-| 普通转账 | 根据注册姓名/手机号找收款人，填写金额、备注 | 同名由用户选；普通转账按当日累计风险进入 YELLOW 确认或 RED OTP；由银行完成双边记账 |
-| AA 收付款 | 发起人创建并确认发布 AA；他人登录后付款/拒绝，查看进度 | 发布前仅草稿；付款独立走银行转账；成功后才能标记已收款 |
-| 单次定时转账 | 用自然语言约定未来时间，确认授权、查看或取消预约 | DeepSeek 输出标准时间；**所有金额预约时强制 OTP**；预约时不扣款；银行到期执行；错过标记 MISSED、不补执行 |
-| 组合业务 | 一句话查询多个独立只读任务，配合一项敏感写任务 | Task Registry / LangGraph 控制依赖；同条指令最多执行一项独立敏感写业务 |
+- **参数溯源**：模型只负责在原话里定位语义，关键参数必须逐字出现在本轮输入里，金额还要贴近"转账"类动词——模型没有权限把幻觉金额变成订单。→ [机制与取舍](docs/design-moat.md#一参数溯源模型只能摘抄不能补全)
+- **恢复 fail-closed**：断点恢复只接受白名单里的那一类 checkpoint + 未过期会话 + 字段完全一致的银行订单，并靠 Java 侧 claim 表（主键 + 唯一键 + `FOR UPDATE`）挡住并发重放；不满足就冻结等人对账，绝不"自动重试"。→ [机制与取舍](docs/design-moat.md#二恢复-fail-closed宁可冻结也不重放)
+- **MCP 只读边界**：模型输出的是任务类型而非 tool call，8 个只读工具由代码映射；bearer 只走子进程环境变量，不进模型参数、不进日志。→ [机制与取舍](docs/design-moat.md#三mcp-只读边界模型给的是任务不是工具调用)
 
-**业务边界：** 不支持周期性定时转账；不允许跳过授权；不提供真实货币支付。对银行返回 `UNKNOWN` / 执行结果不明确的订单，必须先查原单，不能直接重复提交。
+## 快速开始
 
-## 项目目录
+### 方式一：Docker Compose 一键启动（推荐）
 
-```text
-bankpilot-project/
-├── agent-service/           FastAPI、DeepSeek Planner、LangGraph、模拟银行
-│   ├── app/graph/           任务注册、任务规划、工作流、预约时间校验
-│   ├── mock_day7_backend.py 本地内存 Mock（可选）
-│   ├── .env.example         完整环境变量示例（不含密钥）
-│   └── tests/               Python 回归测试
-├── banking-backend/        Spring Boot 银行 API 与测试
-├── database/               原迁移脚本、checks/、fixtures/、permissions/
-├── frontend/               Vue 3 + Vite 聊天与任务中心
-├── docs/                   接口契约、业务交接、联调说明
-├── tests/                  Python 回归测试及独立的 smoke/
-└── pytest.ini               默认只收集自动化测试
+```bash
+cp .env.example .env        # 可选：填 MODEL_API_KEY；留空即 RULES 模式
+docker compose up -d --build
 ```
 
-## 技术环境
+`docker compose` 会自动完成：MySQL 建库并导入 `database/` 全量演示数据 → Spring Boot 连接数据库 → FastAPI Agent → Vue 构建并由 nginx 托管，`/api/agent` 由 nginx 反代到 Agent 容器。
 
-- **JDK 21**、Maven 3.9+、MySQL 8.0
-- **Python 3.11+**（依赖以 `agent-service/requirements.txt` 为准）
-- **Node.js 20+**、npm（前端按 `frontend/package-lock.json` 安装）
-- DeepSeek API Key，或遵循同样 Chat Completions/Tool Calling 协议的兼容模型。模型密钥仅用于本地服务，不放到 Vue 或仓库。
+| 入口 | 地址 | 说明 |
+| --- | --- | --- |
+| 前端 | <http://127.0.0.1:5173> | 注册/登录、聊天、任务中心 |
+| Agent API 文档 | <http://127.0.0.1:8000/docs> | FastAPI OpenAPI |
+| MySQL / Java | 仅容器内网 | 不占用宿主机 3306/8080，避免和本地开发冲突 |
 
-以下命令以 **Windows PowerShell、三个独立终端**为例。目录均相对于仓库根目录。
+常用运维命令：
 
-### 1. MySQL 数据库
+```bash
+docker compose logs -f agent-service   # 跟踪 Agent 日志
+docker compose ps                      # 查看健康状态
+docker compose down                    # 停止（保留数据卷）
+docker compose down -v                 # 停止并清空数据库，下次启动重新导入演示数据
+```
+
+宿主机端口被占用时，改 `.env` 里的 `AGENT_PORT` / `FRONTEND_PORT` 即可。演示容器默认打开 OTP 调试回显（`BANKPILOT_DEMO_OTP_DEBUG_ENABLED=true`）方便看验证码，真实环境必须关闭。
+
+**Mock 模式（无 Java/MySQL）**：用 Python 内存银行也能一键拉起同一套前端，适合只演示 UI 与 Agent 交互：
+
+```bash
+docker compose -f docker-compose.mock.yml up -d --build
+```
+
+两种模式共用 8000/5173 端口，不要同时启动；Mock 重启即清空账户与预约，不能替代持久化验证。
+
+### 方式二：本机手动启动（不用 Docker）
+
+以下命令以 **Windows PowerShell、三个独立终端**为例，目录均相对于仓库根目录。
+
+#### 1. MySQL 数据库
 
 **已有 Day 6 数据库的团队联调环境：** 先备份，然后按 [`docs/部署说明.md`](部署说明.md) 创建隔离的 `bankpilot_day7_test` 数据库，恢复备份，并依次执行：
 
@@ -78,10 +83,9 @@ database/permissions/grant_test_database_access.sql  # 管理员执行
 database/checks/check_business_state.sql
 ```
 
-
 > 迁移脚本不是可随意重复执行的初始化接口。操作前先备份并核实数据库目标，演示库不得使用真实客户数据。
 
-### 2. 启动 Java 银行服务（8080）
+#### 2. 启动 Java 银行服务（8080）
 
 ```powershell
 cd banking-backend
@@ -94,7 +98,7 @@ mvn spring-boot:run
 
 预约调度由 **Java 进程**负责，不是 Vue 定时器或 LangGraph 长期驻留任务。若不准备测试到期执行，可将 `BANKPILOT_DAY7_JOBS_ENABLED` 设为 `false`；注意默认配置也为 `false`。
 
-### 3. 启动 Python Agent（8000）
+#### 3. 启动 Python Agent（8000）
 
 ```powershell
 cd agent-service
@@ -107,7 +111,7 @@ Copy-Item .env.example .env
 
 Agent API 文档：<http://127.0.0.1:8000/docs>。登录/注册与动态 Agent 工作流通过 `/api/agent/...` 路由访问。**注册不自动登录**；Token 只存 Vue 运行内存，刷新页面必须重新登录。
 
-### 4. 启动 Vue（5173）
+#### 4. 启动 Vue（5173）
 
 ```powershell
 cd frontend
@@ -115,9 +119,9 @@ npm ci
 npm run dev
 ```
 
-浏览器打开 <http://127.0.0.1:5173>。Vite 已将 `/api/agent` 代理到 `http://127.0.0.1:8000`。登录后在聊天输入自然语言；AA 收付款与定时转账进度从顶部的“任务中心”进入。
+浏览器打开 <http://127.0.0.1:5173>。Vite 已将 `/api/agent` 代理到 `http://127.0.0.1:8000`。
 
-### 无 Java/MySQL 时使用 Mock（可选）
+#### 5. 可选：本机 Mock 银行（18080）
 
 在第四个 PowerShell 终端：
 
@@ -128,6 +132,26 @@ $env:BANKPILOT_STAGE1_MOCK = '1'
 ```
 
 随后把 `agent-service/.env` 改为：`BANK_API_MODE=mock`，并将 **全部** `BANK_*_API_BASE` 和 `BANK_API_BASE` 中的 `8080` 统一改为 `18080`，重启 FastAPI。不能只改部分 URL，否则会出现 AA、预约或身份验证访问错误端口。Mock 测试 OTP 为 `246810`（**仅此本地 Mock**；Java 的 OTP 行为以其实现和环境设置为准）。
+
+## 前端（Vue 3）
+
+聊天工作台是一个 Vue 3 + Vite 单页应用，只调用 FastAPI Agent（默认 8000），不直连 Java 服务；浏览器侧全部同源相对路径，因此没有 CORS 与 .env。
+
+`	ext
+frontend/
+├─ vite.config.js     # 5173 + /api/agent 代理到 127.0.0.1:8000
+├─ nginx.conf         # 生产镜像里承担同样的转发与 SPA 回退
+└─ src/
+   ├─ App.vue         # 登录态、会话切换、主布局
+   └─ components/     # 19 个业务组件：动态工作流卡片、断点恢复审批、
+                      # 计划/理财/卡片/生日面板、RAG 引用与轨迹等
+`
+
+本地开发：cd frontend && npm ci && npm run dev；用一个 Docker 命令起整套后端见上文「快速开始」。代理、组件清单与常见问题见 [前端开发指南](docs/frontend-guide.md)。
+
+![Agent 对话与动态工作流卡片](docs/images/chat-demo.png)
+
+![断点恢复后的转账审批页](docs/images/recovery-demo.png)
 
 ## 演示指令（每条单独发送）
 
