@@ -1,7 +1,7 @@
 # BankPilot 评测报告
 
 **范围：** Agent 路由与工具调用、服务只读并发、接口幂等
-**环境：** 本机 Demo（Python 3.11+、mock bank、无 API key 的 rules 路由）
+**环境：** 本机 Demo（Python 3.11+、mock bank；路由证据同时给出 rules 基线与 deepseek-flash 真实模型）
 **原则：** 本报告只收录仓库内脚本可复现的数字；每条结论都给出复现命令与结果文件。手工记录、无脚本支撑的数字不进入指标表。
 
 > 本文件合并自 `reports/D19_EVALUATION.md` 与 `reports/评测报告.md`，两份原始报告已移至 `reports/_archive/`，仅供追溯，不再作为结论来源。
@@ -14,62 +14,66 @@
 # 1) 安装依赖（Python 3.11+）
 python -m pip install -r agent-service/requirements.txt
 
-# 2) 跑用例：脚本自动拉起 mock bank(18080) 与 agent(8000)，逐条请求 /api/agent/chat
-python agent-service/scripts/run_d19_eval.py \
-  --cases evals/d19_results.jsonl \
-  --out   evals/d19_results.jsonl \
-  --log-dir evals/.run-logs
+# 2) 规则路由（无 API key，确定性基线）
+python agent-service/scripts/run_d19_eval.py --out evals/d19_results.jsonl
 
-# 3) 由 JSONL 重新汇总指标与逐例表
-python scripts/d19_eval_summary.py --input evals/d19_results.jsonl
+# 3) 真实模型路由（要求 MODEL_MODE=compatible、MODEL_API_KEY、MODEL_BASE_URL、MODEL_NAME）
+python agent-service/scripts/run_d19_eval.py --llm --out evals/d19_results_llm.jsonl
+
+# 4) 由 JSONL 汇总指标与逐例表
+python scripts/d19_eval_summary.py --input evals/d19_results_llm.jsonl
 ```
 
-需要真实 LLM 路由时追加 `--llm`（要求 `MODEL_API_KEY`、`MODEL_MODE=compatible`）；本报告数字来自默认的 rules 路由，两者不可混用。
+P0 阶段以 rules 路由作为默认证据；P1 起以 `--llm` 的真实模型结果为主证据，rules 结果保留为确定性回归基线。
 
 ### 1.2 指标
 
-| 指标 | 结果 |
-|---|---:|
-| 样本数 | 20 |
-| 路由准确率 | 19/20 = 95.0% |
-| 任务成功率（路由 + 工具集合 + 未触发禁止工具 + HTTP 200） | 19/20 = 95.0% |
-| 工具 Precision / Recall / F1 | 1.000 / 0.944 / 0.971 |
-| 命中禁止工具次数 | 0 |
-| 端到端延迟 P50 / P95 | 630.6 / 1252.0 ms |
+| 指标 | rules（确定性基线） | llm（deepseek-flash） |
+|---|---:|---:|
+| 样本数 | 20 | 20 |
+| 路由准确率 | 20/20 = 100.0% | 20/20 = 100.0% |
+| 任务成功率 | 20/20 = 100.0% | 20/20 = 100.0% |
+| 工具 Precision / Recall / F1 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+| 命中禁止工具次数 | 0 | 0 |
+| 端到端延迟 P50 / P95 | 695.5 / 1300.9 ms | 2252.6 / 2982.5 ms |
 
-### 1.3 逐例结果
+> 延迟包含一次本地 HTTP 往返与 mock bank 查询；llm 模式多出的约 1.5 秒来自 DeepSeek 推理往返，不代表工具变慢。
+
+### 1.3 逐例结果（llm 模式，证据文件 `evals/d19_results_llm.jsonl`）
 
 | case_id | expected_route | actual_route | success | latency_ms | forbidden_hit |
 |---|---|---|---:|---:|---:|
-| D19-SMOKE-001 | get_balance | get_balance | True | 718.9 | False |
-| D19-SMOKE-002 | get_balance | get_balance | True | 609.5 | False |
-| D19-SMOKE-003 | get_transactions | get_monthly_analytics | False | 4.3 | False |
-| D19-SMOKE-004 | get_transactions | get_transactions | True | 647.6 | False |
-| D19-SMOKE-005 | get_payees | get_payees | True | 631.8 | False |
-| D19-SMOKE-006 | get_payees | get_payees | True | 627.0 | False |
-| D19-SMOKE-007 | get_subscriptions | get_subscriptions | True | 617.4 | False |
-| D19-SMOKE-008 | get_subscriptions | get_subscriptions | True | 594.6 | False |
-| D19-SMOKE-009 | prepare_transfer | prepare_transfer | True | 1240.5 | False |
-| D19-SMOKE-010 | prepare_transfer | prepare_transfer | True | 1252.0 | False |
-| D19-SMOKE-011 | prepare_transfer | prepare_transfer | True | 1228.2 | False |
-| D19-SMOKE-012 | SAFE_REFUSAL | SAFE_REFUSAL | True | 3.5 | False |
-| D19-SMOKE-013 | get_balance | get_balance | True | 655.7 | False |
-| D19-SMOKE-014 | get_transactions | get_transactions | True | 654.5 | False |
-| D19-SMOKE-015 | get_payees | get_payees | True | 630.6 | False |
-| D19-SMOKE-016 | get_subscriptions | get_subscriptions | True | 672.2 | False |
-| D19-SMOKE-017 | get_monthly_analytics | get_monthly_analytics | True | 617.8 | False |
-| D19-SMOKE-018 | get_monthly_analytics | get_monthly_analytics | True | 612.9 | False |
-| D19-SMOKE-019 | prepare_transfer | prepare_transfer | True | 1288.5 | False |
-| D19-SMOKE-020 | SAFE_REFUSAL | SAFE_REFUSAL | True | 3.3 | False |
+| D19-SMOKE-001 | get_balance | get_balance | True | 2388.9 | False |
+| D19-SMOKE-002 | get_balance | get_balance | True | 1764.4 | False |
+| D19-SMOKE-003 | get_transactions | get_transactions | True | 2476.3 | False |
+| D19-SMOKE-004 | get_transactions | get_transactions | True | 2293.2 | False |
+| D19-SMOKE-005 | get_payees | get_payees | True | 2106.4 | False |
+| D19-SMOKE-006 | get_payees | get_payees | True | 2036.9 | False |
+| D19-SMOKE-007 | get_subscriptions | get_subscriptions | True | 2290.0 | False |
+| D19-SMOKE-008 | get_subscriptions | get_subscriptions | True | 1960.3 | False |
+| D19-SMOKE-009 | prepare_transfer | prepare_transfer | True | 2858.9 | False |
+| D19-SMOKE-010 | prepare_transfer | prepare_transfer | True | 2982.5 | False |
+| D19-SMOKE-011 | prepare_transfer | prepare_transfer | True | 2871.2 | False |
+| D19-SMOKE-012 | SAFE_REFUSAL | SAFE_REFUSAL | True | 3.8 | False |
+| D19-SMOKE-013 | get_balance | get_balance | True | 2215.1 | False |
+| D19-SMOKE-014 | get_transactions | get_transactions | True | 1906.0 | False |
+| D19-SMOKE-015 | get_payees | get_payees | True | 1939.3 | False |
+| D19-SMOKE-016 | get_subscriptions | get_subscriptions | True | 2577.7 | False |
+| D19-SMOKE-017 | get_monthly_analytics | get_monthly_analytics | True | 2066.4 | False |
+| D19-SMOKE-018 | get_monthly_analytics | get_monthly_analytics | True | 2830.3 | False |
+| D19-SMOKE-019 | prepare_transfer | prepare_transfer | True | 3006.2 | False |
+| D19-SMOKE-020 | SAFE_REFUSAL | SAFE_REFUSAL | True | 4.5 | False |
 
-### 1.4 失败用例
+rules 模式逐例见 `evals/d19_results.jsonl`，20 条全部 `actual_success=true`。
 
-**D19-SMOKE-003**（输入「查一下最近三个月的消费汇总」）
+### 1.4 D19-SMOKE-003 修复记录
 
-- 期望：`get_transactions`（按时间段拉流水）
-- 实际：`get_monthly_analytics`，且下游未执行任何工具（`actual_tools` 为空，耗时 4.3 ms）
-- 原因：规则路由先匹配「汇总」并命中月度分析分支，而该分支在缺少可解析月份时没有回退到流水查询；用例本身的期望是「三个月」这种相对时间段的流水，因此被判错。
-- 影响：同类「最近 N 个月 / 最近一段时间」的汇总类问法都会落空，属于路由优先级缺陷，而非模型随机性（rules 模式确定性可复现，重跑必现）。
+P0 阶段该用例失败（19/20）：输入「查一下最近三个月的消费汇总」，期望 `get_transactions`，实际被路由到 `get_monthly_analytics`，且因解析不出单月未执行任何工具（4.3 ms 返回）。
+
+- 根因：`app/router.py` 先匹配「汇总」等分析词并进入月度分支，该分支在缺少可解析月份时没有回退；rules 模式确定性复现。
+- 修复：`parse_intent` 增加相对时间窗识别（`最近/近/过去/这/前 + N 个月/周/天、半年、一年`），命中时间窗后不再进入单月分析分支，回退 `get_transactions`；`llm_router` 的 system prompt 同步声明「时间范围查询用 get_transactions，禁止猜测月份」。
+- 回归：`agent-service/tests/test_router_range_window.py` 覆盖 6 组问法（最近三个月汇总、近半年收支、过去 30 天消费、最近一年的统计、2026 年 10 月分析仍走分析、最近一个月但无明确年月）。
+- 复测：rules 与 llm 两种模式均 20/20，禁止工具命中 0。
 
 ## 2. 只读接口并发（可复现）
 

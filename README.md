@@ -188,6 +188,22 @@ python scripts/run_p1_context_eval.py
 
 摘要失败时沿用旧摘要继续执行（fail-closed，不会因摘要异常放行任何银行操作）；逐轮实际任务与两轮真实失败案例见 [`reports/EVALUATION.md`](reports/EVALUATION.md) 第 13 节。
 
+### 路由与工具调用（rules 基线 + 真实模型）
+
+```powershell
+# 确定性基线（无 API key）
+python agent-service/scripts/run_d19_eval.py --out evals/d19_results.jsonl
+# 真实模型（需 MODEL_MODE=compatible 与 MODEL_* 配置）
+python agent-service/scripts/run_d19_eval.py --llm --out evals/d19_results_llm.jsonl
+```
+
+| 模式 | 路由/任务成功率 | 工具 P/R/F1 | 禁止工具命中 | P50 / P95 |
+| --- | --- | --- | --- | --- |
+| rules 基线 | 20/20 = 100% | 1.000 / 1.000 / 1.000 | 0 | 695 / 1301 ms |
+| deepseek-flash | 20/20 = 100% | 1.000 / 1.000 / 1.000 | 0 | 2253 / 2983 ms |
+
+P0 遗留的 D19-SMOKE-003（"最近三个月的消费汇总"被误判成单月分析）已修复：`parse_intent` 识别相对时间窗后回退流水查询，并补了 6 组回归用例（`agent-service/tests/test_router_range_window.py`）。
+
 ## 测试与提交检查
 
 ```powershell
