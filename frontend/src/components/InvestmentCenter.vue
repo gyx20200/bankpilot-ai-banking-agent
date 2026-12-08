@@ -1,11 +1,13 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 const props = defineProps({ token: { type: String, default: '' } })
 const products = ref([]), portfolio = ref([]), orders = ref([])
 const prompt = ref('比较现有模拟理财产品')
 const status = ref(''), error = ref(''), report = ref(null), loading = ref(false)
 const scores = ref({ lossTolerance: 1, horizon: 1, experience: 1 })
 const risk = ref(null)
+const showAllOrders = ref(false)
+const visibleOrders = computed(() => showAllOrders.value ? orders.value : orders.value.slice(0, 5))
 const pendingRequestId = ref('')
 const base = '/api/agent/investments'
 
@@ -66,51 +68,159 @@ watch(() => props.token, () => {
   report.value = null; status.value = ''; pendingRequestId.value = ''
   if (props.token) refresh()
 }, { immediate: true })
+
+const totalMarketValue = computed(() =>
+  portfolio.value.reduce((sum, item) => sum + Number(item.demoMarketValue || 0), 0)
+)
+const totalUnits = computed(() =>
+  portfolio.value.reduce((sum, item) => sum + Number(item.units || 0), 0)
+)
+function statusLabel(value) {
+  const labels = {
+    SUCCESS: '已完成', COMPLETED: '已完成', CANCELLED: '已取消',
+    CANCELED: '已取消', REJECTED: '已拒绝', FAILED: '失败',
+    PENDING_CONFIRM: '待本人确认', PENDING_APPROVAL: '待审批',
+    WAITING_INVESTMENT_APPROVAL: '待本人确认'
+  }
+  return labels[value] || value || '状态未知'
+}
+function statusTone(value) {
+  if (['SUCCESS', 'COMPLETED'].includes(value)) return 'is-success'
+  if (['PENDING_CONFIRM', 'PENDING_APPROVAL', 'WAITING_INVESTMENT_APPROVAL'].includes(value)) return 'is-warning'
+  if (['FAILED'].includes(value)) return 'is-danger'
+  return 'is-neutral'
+}
+function actionLabel(value) {
+  return value === 'BUY' ? '申购' : value === 'REDEEM' ? '赎回' : (value || '—')
+}
 </script>
 
 <template>
-  <section class="investment-center" aria-label="模拟理财中心">
-    <h3>理财中心（仅模拟）</h3>
-    <p>固定演示净值，无真实收益、保本承诺或金融产品交易。需完成模拟风险测评；申购、赎回必须由本人确认。</p>
-    <button type="button" :disabled="loading || !token" @click="refresh">刷新理财数据</button>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <div v-if="!risk">
-      <h4>模拟适当性测评</h4>
-      <label>亏损承受程度<select v-model.number="scores.lossTolerance"><option :value="1">低</option><option :value="2">中</option><option :value="3">高</option></select></label>
-      <label>投资期限<select v-model.number="scores.horizon"><option :value="1">短</option><option :value="2">中</option><option :value="3">长</option></select></label>
-      <label>风险认知<select v-model.number="scores.experience"><option :value="1">初级</option><option :value="2">中级</option><option :value="3">高级</option></select></label>
-      <button :disabled="loading" type="button" @click="assess">提交模拟测评</button>
+  <section class="service-view investment-view" aria-label="模拟理财中心">
+    <div class="service-toolbar">
+      <div class="service-toolbar-copy">
+        <span class="service-eyebrow">INVESTMENT OVERVIEW</span>
+        <p>固定演示净值，不产生真实收益或金融产品交易；申购、赎回均须本人确认。</p>
+      </div>
+      <div class="service-toolbar-actions">
+        <button class="service-button" type="button" :disabled="loading || !token" @click="refresh">{{ loading ? '正在刷新…' : '刷新理财数据' }}</button>
+      </div>
     </div>
-    <p v-else>当前模拟风险等级：R{{ risk.riskLevel }}</p>
-    <h4>产品比较</h4>
-    <table><thead><tr><th>名称</th><th>风险</th><th>模拟单位净值</th></tr></thead><tbody>
-      <tr v-for="p in products" :key="p.productId"><td>{{ p.name }}</td><td>R{{ p.riskLevel }}</td><td>¥{{ p.nav }}</td></tr>
-    </tbody></table>
-    <h4>当前持仓</h4>
-    <p v-if="!portfolio.length">暂无模拟持仓</p>
-    <p v-for="x in portfolio" :key="x.productId">{{ x.productName }}：{{ x.units }} 份；演示市值 ¥{{ x.demoMarketValue }}</p>
-    <h4>自然语言理财办理（独立受控工作流）</h4>
-    <textarea v-model="prompt" rows="2" placeholder="例如：申购稳健模拟理财10份" :disabled="loading || status === 'WAITING_INVESTMENT_APPROVAL'" />
-    <div><button type="button" :disabled="loading || !token || status === 'WAITING_INVESTMENT_APPROVAL'" @click="start">分析 / 创建待确认订单</button>
-      <button type="button" :disabled="loading || status === 'WAITING_INVESTMENT_APPROVAL'" @click="newRequest">新申请</button></div>
-    <p v-if="status">工作流：{{ status }}；{{ report?.details }}</p>
-    <div v-if="status === 'WAITING_INVESTMENT_APPROVAL' && report?.order">
-      <strong>银行待确认订单 #{{ report.order.orderId }}</strong>
-      <p>{{ report.order.productName }}，{{ report.order.action === 'BUY' ? '申购' : '赎回' }} {{ report.order.units }} 份，模拟金额 ¥{{ report.order.amount }}；风险 R{{ report.order.riskLevel }}</p>
-      <p>仅在您核对订单后点击；模型不能替您批准。页面关闭后，请从银行订单列表查询原单。</p>
-      <button type="button" :disabled="loading" @click="decision(true)">我确认，执行模拟交易</button>
-      <button type="button" :disabled="loading" @click="decision(false)">拒绝 / 取消</button>
+    <p v-if="error" class="service-alert" role="alert">{{ error }}</p>
+    <div class="service-stats">
+      <article class="service-stat-card">
+        <span class="service-stat-label">模拟风险等级</span>
+        <strong class="service-stat-value" :class="risk ? 'is-success' : 'is-warning'">{{ risk ? 'R' + risk.riskLevel : '待测评' }}</strong>
+        <span class="service-stat-note">{{ risk ? '已完成模拟适当性测评' : '完成测评后查看适配产品' }}</span>
+      </article>
+      <article class="service-stat-card">
+        <span class="service-stat-label">当前持仓份额</span>
+        <strong class="service-stat-value">{{ totalUnits }}</strong>
+        <span class="service-stat-note">共 {{ portfolio.length }} 项模拟持仓</span>
+      </article>
+      <article class="service-stat-card">
+        <span class="service-stat-label">模拟持仓市值</span>
+        <strong class="service-stat-value">¥{{ totalMarketValue.toFixed(2) }}</strong>
+        <span class="service-stat-note">仅用于产品与流程演示</span>
+      </article>
     </div>
-    <pre v-if="report?.result">{{ JSON.stringify(report.result, null, 2) }}</pre>
-    <h4>最近银行订单（由 Java 返回）</h4>
-    <p v-for="o in orders" :key="o.orderId">#{{ o.orderId }} {{ o.productName }} {{ o.action }} {{ o.units }} 份 — {{ o.status }}</p>
+    <section v-if="!risk" class="service-panel">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>模拟适当性测评</h4><p>请根据自己的风险承受能力选择，测评结果仅用于模拟产品适配。</p></div>
+        <span class="service-status is-warning">待完成</span>
+      </div>
+      <div class="service-field-grid">
+        <label class="service-field">亏损承受程度
+          <select v-model.number="scores.lossTolerance" class="service-select"><option :value="1">低</option><option :value="2">中</option><option :value="3">高</option></select>
+        </label>
+        <label class="service-field">投资期限
+          <select v-model.number="scores.horizon" class="service-select"><option :value="1">短期</option><option :value="2">中期</option><option :value="3">长期</option></select>
+        </label>
+        <label class="service-field">风险认知
+          <select v-model.number="scores.experience" class="service-select"><option :value="1">初级</option><option :value="2">中级</option><option :value="3">高级</option></select>
+        </label>
+      </div>
+      <div class="service-actions"><button class="service-button service-button-primary" :disabled="loading" type="button" @click="assess">提交模拟测评</button></div>
+    </section>
+    <section class="service-panel">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>产品比较</h4><p>对比不同模拟产品的风险等级与单位净值。</p></div>
+        <span class="service-section-caption">{{ products.length }} 款产品</span>
+      </div>
+      <div v-if="!products.length" class="service-empty">暂无产品数据，请刷新后重试。</div>
+      <div v-else class="service-table-wrap">
+        <table class="service-table">
+          <thead><tr><th>产品名称</th><th>风险等级</th><th>模拟单位净值</th></tr></thead>
+          <tbody><tr v-for="p in products" :key="p.productId">
+            <td><strong>{{ p.name }}</strong></td><td><span class="service-status" :class="p.riskLevel <= 1 ? 'is-success' : 'is-warning'">R{{ p.riskLevel }}</span></td><td>¥{{ p.nav }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="service-panel">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>当前持仓</h4><p>以下数据由银行服务返回，展示当前模拟账户持有情况。</p></div>
+      </div>
+      <div v-if="!portfolio.length" class="service-empty">暂无模拟持仓。完成本人确认的模拟申购后，持仓会显示在这里。</div>
+      <div v-else class="service-table-wrap">
+        <table class="service-table">
+          <thead><tr><th>产品名称</th><th>持有份额</th><th>演示市值</th></tr></thead>
+          <tbody><tr v-for="x in portfolio" :key="x.productId">
+            <td><strong>{{ x.productName }}</strong></td><td>{{ x.units }} 份</td><td>¥{{ x.demoMarketValue }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="service-panel">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>发起理财申请</h4><p>用自然语言描述申购或赎回需求。系统只创建待本人确认的模拟申请，不会自动执行。</p></div>
+        <span class="service-status is-neutral">独立审批流程</span>
+      </div>
+      <label class="service-field">业务需求
+        <textarea v-model="prompt" class="service-textarea" rows="3" placeholder="例如：申购稳健模拟理财10份" :disabled="loading || status === 'WAITING_INVESTMENT_APPROVAL'" />
+      </label>
+      <div class="service-actions">
+        <button class="service-button service-button-primary" type="button" :disabled="loading || !token || status === 'WAITING_INVESTMENT_APPROVAL'" @click="start">{{ loading ? '正在处理…' : '分析并创建待确认申请' }}</button>
+        <button class="service-button service-button-quiet" type="button" :disabled="loading || status === 'WAITING_INVESTMENT_APPROVAL'" @click="newRequest">新申请</button>
+      </div>
+      <div v-if="status && status !== 'WAITING_INVESTMENT_APPROVAL'" class="service-notice" role="status"><strong>{{ statusLabel(status) }}</strong><span v-if="report?.details"> · {{ report.details }}</span></div>
+      <div v-if="status === 'WAITING_INVESTMENT_APPROVAL' && report?.order" class="service-approval-card">
+        <div class="service-panel-heading">
+          <div class="service-panel-heading-copy"><h4>待本人确认的模拟订单</h4><p>银行已创建待确认订单，审批前不会改变持仓。</p></div>
+          <span class="service-status is-warning">等待确认</span>
+        </div>
+        <strong>订单 #{{ report.order.orderId }} · {{ report.order.productName }}</strong>
+        <p>{{ report.order.action === 'BUY' ? '申购' : '赎回' }} {{ report.order.units }} 份 · 模拟金额 ¥{{ report.order.amount }} · 风险等级 R{{ report.order.riskLevel }}</p>
+        <p>请核对产品、份额和金额。模型不能代替本人批准。</p>
+        <div class="service-actions">
+          <button class="service-button service-button-primary" type="button" :disabled="loading" @click="decision(true)">本人确认模拟交易</button>
+          <button class="service-button service-button-danger" type="button" :disabled="loading" @click="decision(false)">拒绝 / 取消</button>
+        </div>
+      </div>
+      <details v-if="report?.result" class="service-details"><summary>查看银行返回的补充结果</summary><pre>{{ JSON.stringify(report.result, null, 2) }}</pre></details>
+    </section>
+    <section class="service-panel">
+      <div class="service-panel-heading">
+        <div class="service-panel-heading-copy"><h4>最近交易</h4><p>展示银行服务返回的原始订单状态。</p></div>
+        <span class="service-section-caption">共 {{ orders.length }} 笔</span>
+        <button v-if="orders.length > 5" class="service-button service-button-quiet" type="button" @click="showAllOrders = !showAllOrders">{{ showAllOrders ? "收起记录" : "查看全部" }}</button>
+      </div>
+      <div v-if="!orders.length" class="service-empty">暂无理财订单记录。</div>
+      <div v-else class="service-table-wrap">
+        <table class="service-table">
+          <thead><tr><th>订单编号</th><th>产品</th><th>类型</th><th>份额</th><th>金额</th><th>状态</th></tr></thead>
+          <tbody><tr v-for="o in visibleOrders" :key="o.orderId">
+            <td>#{{ o.orderId }}</td><td><strong>{{ o.productName }}</strong></td><td>{{ actionLabel(o.action) }}</td><td>{{ o.units }} 份</td>
+            <td>{{ o.amount == null ? '—' : '¥' + o.amount }}</td><td><span class="service-status" :class="statusTone(o.status)">{{ statusLabel(o.status) }}</span></td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
   </section>
 </template>
 <style scoped>
-.investment-center { border:1px solid #d6dce4;border-radius:12px;padding:16px;margin:12px 0;display:grid;gap:8px }
-.investment-center table{width:100%;border-collapse:collapse;text-align:left}
-.investment-center th,.investment-center td{border-bottom:1px solid #e5e7eb;padding:6px}
-.investment-center textarea {width:100%;font:inherit}
-.investment-center button {margin-right:8px;padding:6px 10px}
-.investment-center p {margin:4px 0}
+.investment-view { min-width:0; }
+.investment-view .service-field-grid { margin-top:4px; }
+.investment-view .service-approval-card .service-panel-heading { margin-bottom:10px; }
+.investment-view .service-approval-card p { margin:7px 0; }
 </style>

@@ -5,18 +5,16 @@ import AuthPanel from "./components/AuthPanel.vue";
 import AaCenter from "./components/AaCenter.vue";
 import ScheduleCenter from "./components/ScheduleCenter.vue";
 import WorkflowRecoveryCenter from "./components/WorkflowRecoveryCenter.vue";
-import ConversationSidebar from './components/ConversationSidebar.vue';
-import InvestmentCenter from "./components/InvestmentCenter.vue";
-import CardCenter from "./components/CardCenter.vue";
-import LifeBudgetCenter from "./components/LifeBudgetCenter.vue";
-import D18DemoConsole from "./components/D18DemoConsole.vue";
-import BirthdayProcurementCenter from "./components/BirthdayProcurementCenter.vue";
+import ConversationSidebar from "./components/ConversationSidebar.vue";
+import BusinessCenter from "./components/BusinessCenter.vue";
+import DeveloperTools from "./components/DeveloperTools.vue";
 
 // Day 6 4G: one input -> dynamic planner -> LangGraph -> bank. No direct Java call.
 const conversations = ref([]);
 const activeConversationId = ref(null);
 const conversationLoading = ref(false);
 const conversationError = ref('');
+const activeView = ref('chat');
 const pendingMessageWrite = ref(null); // D3 persistence patch
 const input = ref("");
 const token = ref(""); // Memory only. Never write to localStorage/sessionStorage.
@@ -105,6 +103,13 @@ const isAuthenticated = computed(() =>
   Boolean(token.value.trim() && currentUser.value?.userId),
 );
 
+function navigateTo(view) {
+  if (!isAuthenticated.value || !["chat", "business", "developer"].includes(view)) return;
+  activeView.value = view;
+  settingsOpen.value = false;
+  if (view === "chat") nextTick(() => document.getElementById("bank-command")?.focus());
+}
+
 function headers(overrideToken = undefined) {
   const h = { "Content-Type": "application/json; charset=utf-8" };
   const activeToken = overrideToken === undefined ? token.value : overrideToken;
@@ -147,6 +152,7 @@ async function createConversation() {
     return
   }
 
+  activeView.value = "chat";
   conversationLoading.value = true
   conversationError.value = ''
 
@@ -185,6 +191,7 @@ async function selectConversation(conversationId) {
 
   if (!conversationId) return
 
+  activeView.value = "chat";
   conversationLoading.value = true
   conversationError.value = ''
 
@@ -368,6 +375,7 @@ function resetSession(message = "") {
   settingsOpen.value = false;
   taskCenterOpen.value = false;
   taskCenterTab.value = "aa";
+  activeView.value = "chat";
   authMode.value = "login";
   authNotice.value = message;
   // Clearing the browser UI does not modify any Java bank order.
@@ -533,6 +541,7 @@ async function send() {
       reply: message,
       persisted: true,
     })
+
 
     await scroll()
 
@@ -869,16 +878,24 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         :active-conversation-id="activeConversationId"
         :loading="conversationLoading"
         :error="conversationError"
+        :active-view="activeView"
+        :connected="connected"
+        :user-name="currentUser?.displayName || ''"
         @create="createConversation"
         @select="selectConversation"
+        @navigate="navigateTo"
+        @tasks="showTaskCenter()"
     />
     <main class="bp-main">
       <header v-if="isAuthenticated" class="bp-header">
         <div class="header-heading">
           <div class="header-brand-row">
-            <span class="brand-leaf" aria-hidden="true">◈</span
-            ><strong>BankPilot</strong><span class="header-brand-divider"></span
-            ><span>银行智能助手 / 智慧服务工作台</span>
+            <span class="header-page-symbol" aria-hidden="true">{{
+              activeView === "chat" ? "◉" : activeView === "business" ? "▦" : "⌘"
+            }}</span>
+            <strong>{{
+              activeView === "chat" ? "AI 智能助手" : activeView === "business" ? "业务中心" : "开发与验收工作台"
+            }}</strong>
           </div>
           <div class="header-caption">
             银行数据与任务状态以服务端核验结果为准
@@ -1025,146 +1042,130 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
           @register="registerUser"
         />
       </section>
-      <section v-else class="bp-content">
-        <details class="bp-investment-panel">
-          <summary>模拟理财中心（D13，独立审批）</summary>
-          <InvestmentCenter :token="token" />
-        </details>
-        <details class="bp-investment-panel">
-          <summary>模拟卡片中心（D14，独立审批）</summary>
-          <CardCenter :token="token" />
-        </details>
-        <details class="bp-investment-panel">
-          <summary>生日记忆与预算计划（D16，经确认）</summary>
-          <LifeBudgetCenter :token="token" />
-        </details>
-        <details class="bp-investment-panel">
-          <summary>D18 六大业务联调台（仅记录结果）</summary>
-          <D18DemoConsole />
-        </details>
-        <details class="bp-investment-panel">
-          <summary>生日礼物模拟采购（D17，经确认）</summary>
-          <BirthdayProcurementCenter :token="token" />
-        </details>
-        <p v-if="authNotice" class="session-notice" role="alert">
-          {{ authNotice }}
-        </p>
-        <div v-if="!hasConversation" class="welcome-screen">
-          <div class="welcome-kicker">
-            <span class="welcome-kicker-dot"></span> BANKPILOT · AI ASSISTANT
-          </div>
-          <h1>你好，今天想办理什么？</h1>
-          <p class="welcome-description">
-            从查询余额到分析收支，或是转账与管理自动扣费。<br
-              class="welcome-break"
-            />说出你的需求，其余交给智能助手。
+      <section v-else class="bp-content" :class="`bp-view-${activeView}`">
+        <template v-if="activeView === 'chat'">
+          <p v-if="authNotice" class="session-notice" role="alert">
+            {{ authNotice }}
           </p>
-          <div class="sample-label">试试这样提问</div>
-          <div class="sample-grid">
+
+          <div v-if="!hasConversation" class="welcome-screen">
+            <div class="welcome-kicker">
+              <span class="welcome-kicker-dot"></span> BANKPILOT · AI BANKING ASSISTANT
+            </div>
+            <h1>你好，今天想办理什么？</h1>
+            <p class="welcome-description">
+              从账户查询、收支分析，到转账与日常财务管理。<br class="welcome-break" />
+              说出你的需求，其余交给智能助手。
+            </p>
+            <div class="sample-label">从这些常见需求开始</div>
+            <div class="sample-grid">
+              <button
+                v-for="(example, index) in examples.slice(0, 4)"
+                :key="example"
+                type="button"
+                class="sample-card"
+                :disabled="busy || pending"
+                @click="fillExample(example)"
+              >
+                <span class="sample-icon" aria-hidden="true">{{
+                  ["¥", "▤", "↗", "⟳"][index]
+                }}</span>
+                <span class="sample-text">{{ example }}</span>
+                <span class="sample-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
             <button
-              v-for="(example, index) in examples.slice(0, 4)"
-              :key="example"
+              class="sample-combo"
               type="button"
-              class="sample-card"
               :disabled="busy || pending"
-              @click="fillExample(example)"
+              @click="fillExample(examples[examples.length - 1])"
             >
-              <span class="sample-icon" aria-hidden="true">{{
-                ["¥", "▤", "↗", "⟳"][index]
-              }}</span>
-              <span class="sample-text">{{ example }}</span>
-              <span class="sample-arrow" aria-hidden="true">↗</span>
+              尝试组合查询 <span aria-hidden="true">↗</span>
             </button>
           </div>
-          <button
-            class="sample-combo"
-            type="button"
-            :disabled="busy || pending"
-            @click="fillExample(examples[examples.length - 1])"
-          >
-            试试多项业务组合 <span aria-hidden="true">↗</span>
-          </button>
-        </div>
 
-        <div v-if="pending" class="pending-banner" role="status">
-          <span class="pending-icon" aria-hidden="true">!</span>
-          <div class="pending-banner-body">
-            <strong>有一项操作等待你的确认</strong>
-            <span>{{
-              pendingItem?.data?.status === "NOT_CONFIRMED" ||
-              pendingItem?.uncertain
-                ? "任务结果待核查，请先刷新原任务并确认银行订单状态。"
-                : "请在当前任务卡片完成审批，再发起下一条指令。"
-            }}</span>
-            <div class="local-recovery">
-              <button
-                type="button"
-                class="local-recovery-button"
-                :disabled="busy"
-                @click="restartVerifiedLocalChat"
-              >
-                已核对银行订单，重新开始本地聊天
-              </button>
-              <small
-                >仅清除本页聊天记录，不会修改银行订单；请先核实所有相关订单已结束。</small
-              >
+          <div v-if="pending" class="pending-banner" role="status">
+            <span class="pending-icon" aria-hidden="true">!</span>
+            <div class="pending-banner-body">
+              <strong>有一项操作等待你的确认</strong>
+              <span>{{
+                pendingItem?.data?.status === "NOT_CONFIRMED" ||
+                pendingItem?.uncertain
+                  ? "任务结果待核查，请先刷新原任务并确认银行订单状态。"
+                  : "请在当前任务卡片完成审批，再发起下一条指令。"
+              }}</span>
+              <div class="local-recovery">
+                <button
+                  type="button"
+                  class="local-recovery-button"
+                  :disabled="busy"
+                  @click="restartVerifiedLocalChat"
+                >
+                  已核对银行订单，重新开始本地聊天
+                </button>
+                <small>仅清除本页聊天记录，不会修改银行订单；请先核实所有相关订单已结束。</small>
+              </div>
             </div>
           </div>
-        </div>
 
-        <section
-          class="chat bp-chat"
-          aria-live="polite"
-          aria-label="与 BankPilot 的对话"
-        >
-          <div
-            v-for="m in messages.filter(
-              (m) => hasConversation || m.id !== 'welcome',
-            )"
-            :key="m.id"
-            class="msg"
-            :class="m.role"
+          <section
+            class="chat bp-chat"
+            aria-live="polite"
+            aria-label="与 BankPilot 的对话"
           >
             <div
-              class="avatar bp-avatar"
-              :class="
-                m.role === 'assistant' ? 'bp-avatar-agent' : 'bp-avatar-user'
-              "
-              aria-hidden="true"
+              v-for="m in messages.filter(
+                (m) => hasConversation || m.id !== 'welcome',
+              )"
+              :key="m.id"
+              class="msg"
+              :class="m.role"
             >
-              {{ m.role === "assistant" ? "B" : "我" }}
-            </div>
-            <div class="msg-content bp-message-content">
-              <div v-if="m.role === 'assistant'" class="message-sender">
-                BankPilot <span>智能助手</span>
+              <div
+                class="avatar bp-avatar"
+                :class="m.role === 'assistant' ? 'bp-avatar-agent' : 'bp-avatar-user'"
+                aria-hidden="true"
+              >
+                {{ m.role === "assistant" ? "B" : "我" }}
               </div>
-              <div v-if="m.role === 'user' || m.reply" class="bubble bp-bubble">
-                {{ m.reply }}
+              <div class="msg-content bp-message-content">
+                <div v-if="m.role === 'assistant'" class="message-sender">
+                  BankPilot <span>智能助手</span>
+                </div>
+                <div v-if="m.role === 'user' || m.reply" class="bubble bp-bubble">
+                  {{ m.reply }}
+                </div>
+                <DynamicWorkflowCard
+                  v-if="m.intent === 'dynamic' && m.data"
+                  :task="m.data"
+                  :busy="busy && workingThread === m.data.threadId"
+                  :locked="Boolean(m.uncertain)"
+                  :action-error="m.actionError || ''"
+                  :otp-notice="m.otpNotice || ''"
+                  @recipient-select="selectRecipient"
+                  @recipient-cancel="cancelRecipient"
+                  @decision="performDecision"
+                  @otp-request="requestOtp"
+                  @refresh="refreshTask"
+                  @recover="recoverWorkflow"
+                />
+                <p v-if="m.intent === 'error'" class="error-alert" role="alert">
+                  如果是提交超时或订单状态不明，请先核查银行中的原订单，避免重复操作。
+                </p>
               </div>
-              <DynamicWorkflowCard
-                v-if="m.intent === 'dynamic' && m.data"
-                :task="m.data"
-                :busy="busy && workingThread === m.data.threadId"
-                :locked="Boolean(m.uncertain)"
-                :action-error="m.actionError || ''"
-                :otp-notice="m.otpNotice || ''"
-                @recipient-select="selectRecipient"
-                @recipient-cancel="cancelRecipient"
-                @decision="performDecision"
-                @otp-request="requestOtp"
-                @refresh="refreshTask"
-                @recover="recoverWorkflow"
-              />
-              <p v-if="m.intent === 'error'" class="error-alert" role="alert">
-                如果是提交超时或订单状态不明，请先核查银行中的原订单，避免重复操作。
-              </p>
             </div>
-          </div>
-          <p v-if="busy" class="thinking bp-thinking">
-            <span class="spinner"></span> 正在联系银行，请勿重复提交…
-          </p>
-          <div ref="lastRef" class="scroll-anchor"></div>
-        </section>
+            <p v-if="busy" class="thinking bp-thinking">
+              <span class="spinner"></span> 正在联系银行，请勿重复提交…
+            </p>
+            <div ref="lastRef" class="scroll-anchor"></div>
+          </section>
+        </template>
+
+        <BusinessCenter
+          v-else-if="activeView === 'business'"
+          :token="token"
+        />
+        <DeveloperTools v-else-if="activeView === 'developer'" />
       </section>
 
       <template v-if="isAuthenticated">
@@ -1262,7 +1263,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
         </aside>
       </template>
 
-      <footer v-if="isAuthenticated" class="bp-composer">
+      <footer v-if="isAuthenticated && activeView === 'chat'" class="bp-composer">
         <div class="composer-inner">
           <form class="composer-form" @submit.prevent="send">
             <input
