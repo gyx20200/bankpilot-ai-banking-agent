@@ -133,6 +133,26 @@ $env:BANKPILOT_STAGE1_MOCK = '1'
 
 随后把 `agent-service/.env` 改为：`BANK_API_MODE=mock`，并将 **全部** `BANK_*_API_BASE` 和 `BANK_API_BASE` 中的 `8080` 统一改为 `18080`，重启 FastAPI。不能只改部分 URL，否则会出现 AA、预约或身份验证访问错误端口。Mock 测试 OTP 为 `246810`（**仅此本地 Mock**；Java 的 OTP 行为以其实现和环境设置为准）。
 
+## 前端（Vue 3）
+
+聊天工作台是一个 Vue 3 + Vite 单页应用，只调用 FastAPI Agent（默认 8000），不直连 Java 服务；浏览器侧全部同源相对路径，因此没有 CORS 与 .env。
+
+`	ext
+frontend/
+├─ vite.config.js     # 5173 + /api/agent 代理到 127.0.0.1:8000
+├─ nginx.conf         # 生产镜像里承担同样的转发与 SPA 回退
+└─ src/
+   ├─ App.vue         # 登录态、会话切换、主布局
+   └─ components/     # 19 个业务组件：动态工作流卡片、断点恢复审批、
+                      # 计划/理财/卡片/生日面板、RAG 引用与轨迹等
+`
+
+本地开发：cd frontend && npm ci && npm run dev；用一个 Docker 命令起整套后端见上文「快速开始」。代理、组件清单与常见问题见 [前端开发指南](docs/frontend-guide.md)。
+
+![Agent 对话与动态工作流卡片](docs/images/chat-demo.png)
+
+![断点恢复后的转账审批页](docs/images/recovery-demo.png)
+
 ## 演示指令（每条单独发送）
 
 ```text
