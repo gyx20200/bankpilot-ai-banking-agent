@@ -172,6 +172,22 @@ python scripts/run_rag_eval.py --embedder bge --rerank bge
 
 结论：132 条条款级语料上，单靠向量召回 hit@1 已有 0.926；重排再补 3.7 个百分点。recall@3 封顶 1.000 说明查询与 gold 的对应关系清晰，剩余误差主要来自"相似条款"（如同一文档内相邻条款数字相近）。报告中同时记录了失配 query，便于继续扩语料。
 
+### 多轮上下文与滚动摘要
+
+旧实现只截取最近 10 条消息、超出即丢弃（文档里 summary 一栏写着"暂不生成"），第 3 轮以后的追问会丢月份和收款人。P1 补上真实滚动摘要并做了 A/B：
+
+```powershell
+# 需要真实模型：MODEL_MODE=compatible MODEL_NAME=deepseek-flash
+python scripts/run_p1_context_eval.py
+```
+
+| 指标（13 轮 / 5 场景，其中 8 轮为继承型） | 无上下文（旧行为） | 滚动摘要 |
+| --- | --- | --- |
+| 继承型轮次准确率 | 0.375 | **0.750** |
+| 全部轮次准确率 | 0.615 | **0.846** |
+
+摘要失败时沿用旧摘要继续执行（fail-closed，不会因摘要异常放行任何银行操作）；逐轮实际任务与两轮真实失败案例见 [`reports/EVALUATION.md`](reports/EVALUATION.md) 第 13 节。
+
 ## 测试与提交检查
 
 ```powershell

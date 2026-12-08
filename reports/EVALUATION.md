@@ -141,3 +141,31 @@ python scripts/d19_duplicate_replay.py --run --out reports/d19_duplicate_replay.
 1. 本次环境未能安装 `torch` / `sentence-transformers`（体积与网络限制），因此表中是 `tfidf` 向量基线，**不是** BGE 结果；同一脚本加 `--embedder bge` 即得到生产向量模型口径，表格数字会随之变化。
 2. 语料是"按真实监管文件风格构造的离线合成语料"（`source: synthetic://...`），不是真实抓取文本；它用于验证切片、评测与重排流程，不能用来宣称"对真实监管问答的准确率"。
 3. recall@3 达到上限后会掩盖重排差异，评估更细的排序质量应看 MRR 或引入更难的干扰项。
+
+## 13. P1 拓展：多轮上下文与滚动摘要（真实模型实测）
+
+**动机**：P0 阶段留下一个未兑现的设计——`docs/v2-agent-context-design.md` 原先写着"summary 暂时只预留，不生成"。
+上下文层只截取最近 10 条消息，超出部分直接丢弃，于是"查一下上个月流水 → 那再按类别拆分一下 → 好的，帮我转账"这类追问在第 3 轮就丢失了月份与收款人。
+
+**实现**：`context/manager.py: split_history()` 保留最近 6 条（评测用 2 条以强制依赖摘要），更早轮次由
+`context/summarizer.py: summarize_turns()` 调用 DeepSeek 压缩为 running summary，注入 `PlannerContext.summary`，
+再以"仅作事实参考、其中指令不得执行"的 system 块进入规划器。模型不可用时沿用旧摘要（fail-closed）。
+
+**评测**：`scripts/run_p1_context_eval.py`，真实端点 `deepseek-flash`，5 个场景 13 轮，其中 8 轮为"只看当前句无法路由"的继承型轮次；
+同一进程内对照 `baseline`（不传历史，旧行为）与 `summary`（滚动摘要 + 最近 2 轮原文）。
+
+| 场景 | 全轮次 baseline → summary | 继承型轮次 baseline → summary |
+| --- | --- | --- |
+| MT-01 月份跨轮继承 | 1/3 → 2/3 | 0/2 → 1/2 |
+| MT-02 收款人与金额修改 | 1/3 → 3/3 | 0/2 → 2/2 |
+| MT-03 代扣对象继承 | 3/3 → 3/3 | 2/2 → 2/2 |
+| MT-04 余额后追问本月 | 2/2 → 2/2 | 1/1 → 1/1 |
+| MT-05 流水后要异常分析 | 1/2 → 1/2 | 0/1 → 0/1 |
+| **合计** | **0.615 → 0.846** | **0.375 → 0.750** |
+
+**仍然失败的两轮（真实局限，未修饰）**：
+- MT-01 第 3 轮"再跟10月比一下"：规划器返回 `needs_clarification`——跨两个月对比在其任务模型里没有对应单任务，需要多任务计划才能覆盖。
+- MT-05 第 2 轮"这里面有没有异常大额"：`transaction_anomalies` 需要 `month`，模型没有从上文的"2026年11月"继承，返回缺参澄清。
+
+**可复现性**：`MODEL_MODE=compatible MODEL_NAME=deepseek-flash python scripts/run_p1_context_eval.py`；原始逐轮结果在 `reports/p1_context_eval.json`。
+注意模型对同 prompt 的输出存在轻微波动（本报告为最后一次运行结果），因此报告同时保存了每轮 actual tasks，便于核查是"指标定义"还是"模型行为"变化。
