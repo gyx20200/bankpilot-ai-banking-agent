@@ -143,6 +143,35 @@ $env:BANKPILOT_STAGE1_MOCK = '1'
 
 请先注册足够的模拟用户并登录。姓名重复的收款人需在前端选择，AA 接收人需要**切换自己的账户**处理请求；取消订阅要求目标协议真实存在。最后一条敏感写请求只允许完成一个独立写任务。预约显示 `SCHEDULED` 只代表已授权、等待银行到期执行，不代表已扣款。
 
+## 评测与实测数据（P1）
+
+所有数字都由仓库内脚本生成，可用命令在本地复现；完整报告见 [`reports/EVALUATION.md`](reports/EVALUATION.md)。
+
+### RAG 知识库扩容与检索 A/B
+
+旧知识库只有 4 篇公开来源、6 个 section，`docs/d8-integration-report.md` 的 Recall@3 一直是"待填写"。P1 把语料扩到条款级 chunk 并跑通检索评测：
+
+| 项目 | 值 |
+| --- | --- |
+| 语料 | `knowledge/corpus_v2/corpus.jsonl`：12 篇文件、**132** 条条款 chunk，由 `scripts/download_financial_docs.py` 确定性生成（离线，无外网依赖） |
+| 查询集 | `knowledge/corpus_v2/queries.json`：27 条用户口吻查询，gold 标到 chunk |
+| 评测 | `scripts/run_rag_eval.py`，输出 `reports/rag_eval_p1.json` |
+
+```powershell
+# 基线（无第三方模型依赖，任何机器可复现）
+python scripts/run_rag_eval.py --embedder tfidf --rerank lexical
+
+# 生产向量模型（需先安装 requirements-rag.txt）
+python scripts/run_rag_eval.py --embedder bge --rerank bge
+```
+
+| 配置 | hit@1 | recall@3 | MRR@3 |
+| --- | --- | --- | --- |
+| tfidf（字 bigram）向量 + 不重排 | 0.926 | 1.000 | 0.963 |
+| tfidf 向量 + 词法重排（BM25） | 0.963 | 1.000 | 0.981 |
+
+结论：132 条条款级语料上，单靠向量召回 hit@1 已有 0.926；重排再补 3.7 个百分点。recall@3 封顶 1.000 说明查询与 gold 的对应关系清晰，剩余误差主要来自"相似条款"（如同一文档内相邻条款数字相近）。报告中同时记录了失配 query，便于继续扩语料。
+
 ## 测试与提交检查
 
 ```powershell

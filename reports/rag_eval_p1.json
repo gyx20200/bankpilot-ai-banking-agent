@@ -1,0 +1,996 @@
+{
+  "corpus_chunks": 132,
+  "queries": 27,
+  "top_k": 5,
+  "rerank_k": 10,
+  "runs": [
+    {
+      "embedder": "tfidf",
+      "rerank": "off",
+      "hit_at_1": 0.9259259259259259,
+      "recall_at_3": 1.0,
+      "mrr_at_3": 0.9629629629629629,
+      "median_latency_ms": 0.6,
+      "total_latency_ms": 17.4,
+      "per_query": [
+        {
+          "query_id": "Q01",
+          "query": "存款保险最高能赔多少钱",
+          "gold": [
+            "DOC01-C02"
+          ],
+          "top_ids": [
+            "DOC01-C02",
+            "DOC01-C09",
+            "DOC01-C04",
+            "DOC01-C08",
+            "DOC01-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q02",
+          "query": "存款保险保费多久交一次",
+          "gold": [
+            "DOC01-C05"
+          ],
+          "top_ids": [
+            "DOC01-C05",
+            "DOC01-C04",
+            "DOC01-C09",
+            "DOC01-C07",
+            "DOC01-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q03",
+          "query": "一类户和二类户有什么区别",
+          "gold": [
+            "DOC02-C02"
+          ],
+          "top_ids": [
+            "DOC02-C02",
+            "DOC02-C03",
+            "DOC02-C04",
+            "DOC02-C06",
+            "DOC02-C05"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q04",
+          "query": "三类户余额上限和单日交易限额是多少",
+          "gold": [
+            "DOC02-C05"
+          ],
+          "top_ids": [
+            "DOC02-C05",
+            "DOC10-C03",
+            "DOC09-C06",
+            "DOC02-C02",
+            "DOC09-C09"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q05",
+          "query": "二类户非绑定账户转入资金日累计限额",
+          "gold": [
+            "DOC02-C06"
+          ],
+          "top_ids": [
+            "DOC02-C06",
+            "DOC02-C04",
+            "DOC02-C05",
+            "DOC09-C04",
+            "DOC02-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q06",
+          "query": "大额交易报告要在几个工作日内提交",
+          "gold": [
+            "DOC03-C03"
+          ],
+          "top_ids": [
+            "DOC03-C03",
+            "DOC03-C04",
+            "DOC03-C07",
+            "DOC03-C02",
+            "DOC07-C09"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q07",
+          "query": "自然人账户多少金额算大额交易",
+          "gold": [
+            "DOC03-C06"
+          ],
+          "top_ids": [
+            "DOC03-C06",
+            "DOC03-C05",
+            "DOC03-C04",
+            "DOC03-C03",
+            "DOC03-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q08",
+          "query": "可疑交易报告应该包含哪些内容",
+          "gold": [
+            "DOC03-C08"
+          ],
+          "top_ids": [
+            "DOC03-C08",
+            "DOC03-C11",
+            "DOC03-C01",
+            "DOC03-C07",
+            "DOC03-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q09",
+          "query": "征信机构能不能采集个人疾病和基因信息",
+          "gold": [
+            "DOC04-C04"
+          ],
+          "top_ids": [
+            "DOC04-C04",
+            "DOC04-C05",
+            "DOC04-C09",
+            "DOC04-C03",
+            "DOC04-C08"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q10",
+          "query": "征信不良信息保存期限是多久",
+          "gold": [
+            "DOC04-C06"
+          ],
+          "top_ids": [
+            "DOC04-C06",
+            "DOC03-C10",
+            "DOC04-C09",
+            "DOC07-C10",
+            "DOC06-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q11",
+          "query": "征信信息泄露要在多长时间内向监管报告",
+          "gold": [
+            "DOC04-C08"
+          ],
+          "top_ids": [
+            "DOC04-C08",
+            "DOC05-C10",
+            "DOC11-C10",
+            "DOC03-C11",
+            "DOC04-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q12",
+          "query": "收集人脸指纹等生物识别信息有什么限制",
+          "gold": [
+            "DOC05-C04"
+          ],
+          "top_ids": [
+            "DOC05-C04",
+            "DOC05-C03",
+            "DOC09-C09",
+            "DOC04-C04",
+            "DOC12-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q13",
+          "query": "个人金融信息在界面展示时要不要脱敏",
+          "gold": [
+            "DOC05-C09"
+          ],
+          "top_ids": [
+            "DOC05-C09",
+            "DOC05-C01",
+            "DOC05-C02",
+            "DOC05-C03",
+            "DOC05-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q14",
+          "query": "理财产品风险等级怎么划分",
+          "gold": [
+            "DOC06-C02"
+          ],
+          "top_ids": [
+            "DOC06-C04",
+            "DOC06-C02",
+            "DOC06-C07",
+            "DOC09-C02",
+            "DOC06-C06"
+          ],
+          "hit_at_1": 0,
+          "recall_at_k": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "query_id": "Q15",
+          "query": "R3及以上风险等级的产品能卖给什么客户",
+          "gold": [
+            "DOC06-C04"
+          ],
+          "top_ids": [
+            "DOC06-C04",
+            "DOC06-C02",
+            "DOC09-C02",
+            "DOC03-C09",
+            "DOC06-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q16",
+          "query": "私募理财产品的销售起点金额是多少",
+          "gold": [
+            "DOC06-C08"
+          ],
+          "top_ids": [
+            "DOC06-C08",
+            "DOC06-C01",
+            "DOC06-C07",
+            "DOC06-C05",
+            "DOC06-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q17",
+          "query": "理财销售录音录像资料保存多久",
+          "gold": [
+            "DOC06-C10"
+          ],
+          "top_ids": [
+            "DOC06-C10",
+            "DOC06-C05",
+            "DOC02-C09",
+            "DOC06-C01",
+            "DOC03-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q18",
+          "query": "代扣授权最长有效期是几年",
+          "gold": [
+            "DOC07-C04"
+          ],
+          "top_ids": [
+            "DOC06-C03",
+            "DOC07-C04",
+            "DOC07-C03",
+            "DOC07-C06",
+            "DOC07-C02"
+          ],
+          "hit_at_1": 0,
+          "recall_at_k": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "query_id": "Q19",
+          "query": "代扣金额超过授权限额银行怎么处理",
+          "gold": [
+            "DOC07-C06"
+          ],
+          "top_ids": [
+            "DOC07-C06",
+            "DOC07-C03",
+            "DOC07-C04",
+            "DOC05-C08",
+            "DOC07-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q20",
+          "query": "涉案账户多长时间内要止付冻结",
+          "gold": [
+            "DOC08-C04"
+          ],
+          "top_ids": [
+            "DOC08-C04",
+            "DOC12-C08",
+            "DOC11-C10",
+            "DOC02-C09",
+            "DOC08-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q21",
+          "query": "向陌生账户大额转账有没有延迟到账要求",
+          "gold": [
+            "DOC08-C08"
+          ],
+          "top_ids": [
+            "DOC08-C08",
+            "DOC09-C07",
+            "DOC11-C08",
+            "DOC03-C04",
+            "DOC03-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q22",
+          "query": "手机银行转账单笔限额和单日累计限额是多少",
+          "gold": [
+            "DOC09-C03"
+          ],
+          "top_ids": [
+            "DOC09-C03",
+            "DOC09-C04",
+            "DOC02-C06",
+            "DOC09-C06",
+            "DOC07-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q23",
+          "query": "新开户30天内非柜面转账限额是多少",
+          "gold": [
+            "DOC09-C06"
+          ],
+          "top_ids": [
+            "DOC09-C06",
+            "DOC09-C05",
+            "DOC09-C08",
+            "DOC09-C09",
+            "DOC02-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q24",
+          "query": "信用卡账单分期最多可以分多少期",
+          "gold": [
+            "DOC10-C05"
+          ],
+          "top_ids": [
+            "DOC10-C05",
+            "DOC10-C01",
+            "DOC10-C04",
+            "DOC10-C07",
+            "DOC10-C09"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q25",
+          "query": "贷款发放不满一年提前还款违约金怎么收",
+          "gold": [
+            "DOC11-C06"
+          ],
+          "top_ids": [
+            "DOC11-C06",
+            "DOC11-C07",
+            "DOC11-C11",
+            "DOC10-C07",
+            "DOC11-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q26",
+          "query": "个人年度便利化购汇额度是多少美元",
+          "gold": [
+            "DOC12-C02"
+          ],
+          "top_ids": [
+            "DOC12-C02",
+            "DOC12-C07",
+            "DOC12-C09",
+            "DOC12-C04",
+            "DOC12-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q27",
+          "query": "跨境汇款单笔5000美元以上需要提供什么材料",
+          "gold": [
+            "DOC12-C04"
+          ],
+          "top_ids": [
+            "DOC12-C04",
+            "DOC03-C05",
+            "DOC03-C06",
+            "DOC12-C01",
+            "DOC03-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "prepare_ms": 0.2
+    },
+    {
+      "embedder": "tfidf",
+      "rerank": "lexical",
+      "hit_at_1": 0.9629629629629629,
+      "recall_at_3": 1.0,
+      "mrr_at_3": 0.9814814814814815,
+      "median_latency_ms": 1.2,
+      "total_latency_ms": 33.6,
+      "per_query": [
+        {
+          "query_id": "Q01",
+          "query": "存款保险最高能赔多少钱",
+          "gold": [
+            "DOC01-C02"
+          ],
+          "top_ids": [
+            "DOC01-C02",
+            "DOC01-C08",
+            "DOC01-C09",
+            "DOC01-C04",
+            "DOC01-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q02",
+          "query": "存款保险保费多久交一次",
+          "gold": [
+            "DOC01-C05"
+          ],
+          "top_ids": [
+            "DOC01-C05",
+            "DOC01-C04",
+            "DOC01-C10",
+            "DOC01-C09",
+            "DOC01-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q03",
+          "query": "一类户和二类户有什么区别",
+          "gold": [
+            "DOC02-C02"
+          ],
+          "top_ids": [
+            "DOC02-C02",
+            "DOC02-C03",
+            "DOC02-C04",
+            "DOC02-C06",
+            "DOC02-C05"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q04",
+          "query": "三类户余额上限和单日交易限额是多少",
+          "gold": [
+            "DOC02-C05"
+          ],
+          "top_ids": [
+            "DOC02-C05",
+            "DOC10-C03",
+            "DOC09-C06",
+            "DOC02-C02",
+            "DOC09-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q05",
+          "query": "二类户非绑定账户转入资金日累计限额",
+          "gold": [
+            "DOC02-C06"
+          ],
+          "top_ids": [
+            "DOC02-C06",
+            "DOC02-C04",
+            "DOC02-C07",
+            "DOC08-C07",
+            "DOC02-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q06",
+          "query": "大额交易报告要在几个工作日内提交",
+          "gold": [
+            "DOC03-C03"
+          ],
+          "top_ids": [
+            "DOC03-C03",
+            "DOC07-C09",
+            "DOC03-C07",
+            "DOC03-C04",
+            "DOC03-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q07",
+          "query": "自然人账户多少金额算大额交易",
+          "gold": [
+            "DOC03-C06"
+          ],
+          "top_ids": [
+            "DOC03-C06",
+            "DOC03-C05",
+            "DOC02-C09",
+            "DOC02-C03",
+            "DOC03-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q08",
+          "query": "可疑交易报告应该包含哪些内容",
+          "gold": [
+            "DOC03-C08"
+          ],
+          "top_ids": [
+            "DOC03-C08",
+            "DOC03-C11",
+            "DOC03-C01",
+            "DOC03-C02",
+            "DOC03-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q09",
+          "query": "征信机构能不能采集个人疾病和基因信息",
+          "gold": [
+            "DOC04-C04"
+          ],
+          "top_ids": [
+            "DOC04-C04",
+            "DOC04-C05",
+            "DOC04-C09",
+            "DOC05-C03",
+            "DOC04-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q10",
+          "query": "征信不良信息保存期限是多久",
+          "gold": [
+            "DOC04-C06"
+          ],
+          "top_ids": [
+            "DOC04-C06",
+            "DOC05-C01",
+            "DOC04-C09",
+            "DOC04-C02",
+            "DOC03-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q11",
+          "query": "征信信息泄露要在多长时间内向监管报告",
+          "gold": [
+            "DOC04-C08"
+          ],
+          "top_ids": [
+            "DOC04-C08",
+            "DOC05-C10",
+            "DOC11-C10",
+            "DOC03-C11",
+            "DOC04-C10"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q12",
+          "query": "收集人脸指纹等生物识别信息有什么限制",
+          "gold": [
+            "DOC05-C04"
+          ],
+          "top_ids": [
+            "DOC05-C04",
+            "DOC05-C03",
+            "DOC09-C09",
+            "DOC04-C04",
+            "DOC12-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q13",
+          "query": "个人金融信息在界面展示时要不要脱敏",
+          "gold": [
+            "DOC05-C09"
+          ],
+          "top_ids": [
+            "DOC05-C09",
+            "DOC05-C01",
+            "DOC05-C02",
+            "DOC05-C03",
+            "DOC05-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q14",
+          "query": "理财产品风险等级怎么划分",
+          "gold": [
+            "DOC06-C02"
+          ],
+          "top_ids": [
+            "DOC06-C04",
+            "DOC06-C02",
+            "DOC06-C07",
+            "DOC06-C06",
+            "DOC06-C01"
+          ],
+          "hit_at_1": 0,
+          "recall_at_k": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "query_id": "Q15",
+          "query": "R3及以上风险等级的产品能卖给什么客户",
+          "gold": [
+            "DOC06-C04"
+          ],
+          "top_ids": [
+            "DOC06-C04",
+            "DOC06-C02",
+            "DOC03-C06",
+            "DOC03-C09",
+            "DOC09-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q16",
+          "query": "私募理财产品的销售起点金额是多少",
+          "gold": [
+            "DOC06-C08"
+          ],
+          "top_ids": [
+            "DOC06-C08",
+            "DOC06-C05",
+            "DOC02-C03",
+            "DOC06-C01",
+            "DOC06-C07"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q17",
+          "query": "理财销售录音录像资料保存多久",
+          "gold": [
+            "DOC06-C10"
+          ],
+          "top_ids": [
+            "DOC06-C10",
+            "DOC06-C05",
+            "DOC02-C09",
+            "DOC03-C10",
+            "DOC06-C01"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q18",
+          "query": "代扣授权最长有效期是几年",
+          "gold": [
+            "DOC07-C04"
+          ],
+          "top_ids": [
+            "DOC07-C04",
+            "DOC06-C03",
+            "DOC07-C03",
+            "DOC07-C06",
+            "DOC11-C03"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q19",
+          "query": "代扣金额超过授权限额银行怎么处理",
+          "gold": [
+            "DOC07-C06"
+          ],
+          "top_ids": [
+            "DOC07-C06",
+            "DOC07-C03",
+            "DOC05-C07",
+            "DOC09-C03",
+            "DOC09-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q20",
+          "query": "涉案账户多长时间内要止付冻结",
+          "gold": [
+            "DOC08-C04"
+          ],
+          "top_ids": [
+            "DOC08-C04",
+            "DOC12-C08",
+            "DOC11-C10",
+            "DOC02-C09",
+            "DOC02-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q21",
+          "query": "向陌生账户大额转账有没有延迟到账要求",
+          "gold": [
+            "DOC08-C08"
+          ],
+          "top_ids": [
+            "DOC08-C08",
+            "DOC09-C07",
+            "DOC09-C11",
+            "DOC08-C02",
+            "DOC03-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q22",
+          "query": "手机银行转账单笔限额和单日累计限额是多少",
+          "gold": [
+            "DOC09-C03"
+          ],
+          "top_ids": [
+            "DOC09-C03",
+            "DOC09-C04",
+            "DOC09-C06",
+            "DOC07-C03",
+            "DOC02-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q23",
+          "query": "新开户30天内非柜面转账限额是多少",
+          "gold": [
+            "DOC09-C06"
+          ],
+          "top_ids": [
+            "DOC09-C06",
+            "DOC09-C05",
+            "DOC09-C08",
+            "DOC08-C10",
+            "DOC09-C09"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q24",
+          "query": "信用卡账单分期最多可以分多少期",
+          "gold": [
+            "DOC10-C05"
+          ],
+          "top_ids": [
+            "DOC10-C05",
+            "DOC10-C01",
+            "DOC10-C11",
+            "DOC09-C04",
+            "DOC10-C04"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q25",
+          "query": "贷款发放不满一年提前还款违约金怎么收",
+          "gold": [
+            "DOC11-C06"
+          ],
+          "top_ids": [
+            "DOC11-C06",
+            "DOC11-C07",
+            "DOC11-C11",
+            "DOC10-C07",
+            "DOC11-C02"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q26",
+          "query": "个人年度便利化购汇额度是多少美元",
+          "gold": [
+            "DOC12-C02"
+          ],
+          "top_ids": [
+            "DOC12-C02",
+            "DOC12-C07",
+            "DOC12-C09",
+            "DOC12-C01",
+            "DOC11-C03"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "query_id": "Q27",
+          "query": "跨境汇款单笔5000美元以上需要提供什么材料",
+          "gold": [
+            "DOC12-C04"
+          ],
+          "top_ids": [
+            "DOC12-C04",
+            "DOC12-C01",
+            "DOC09-C04",
+            "DOC03-C05",
+            "DOC12-C06"
+          ],
+          "hit_at_1": 1,
+          "recall_at_k": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "prepare_ms": 0.3,
+      "delta": {
+        "hit_at_1": 0.037,
+        "recall_at_3": 0.0,
+        "mrr_at_3": 0.0185
+      }
+    }
+  ],
+  "baseline_worst_queries": [
+    {
+      "query_id": "Q14",
+      "query": "理财产品风险等级怎么划分",
+      "top_ids": [
+        "DOC06-C04",
+        "DOC06-C02",
+        "DOC06-C07",
+        "DOC09-C02",
+        "DOC06-C06"
+      ],
+      "hit_at_1": 0,
+      "mrr": 0.5
+    },
+    {
+      "query_id": "Q18",
+      "query": "代扣授权最长有效期是几年",
+      "top_ids": [
+        "DOC06-C03",
+        "DOC07-C04",
+        "DOC07-C03",
+        "DOC07-C06",
+        "DOC07-C02"
+      ],
+      "hit_at_1": 0,
+      "mrr": 0.5
+    },
+    {
+      "query_id": "Q01",
+      "query": "存款保险最高能赔多少钱",
+      "top_ids": [
+        "DOC01-C02",
+        "DOC01-C09",
+        "DOC01-C04",
+        "DOC01-C08",
+        "DOC01-C07"
+      ],
+      "hit_at_1": 1,
+      "mrr": 1.0
+    }
+  ]
+}

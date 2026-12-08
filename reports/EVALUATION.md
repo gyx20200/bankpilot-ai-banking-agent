@@ -119,3 +119,25 @@ python scripts/d19_duplicate_replay.py --run --out reports/d19_duplicate_replay.
 - **工具 F1：** Precision 与 Recall 的调和平均。
 - **命中禁止工具次数：** 各用例 `forbidden_tools` 与实际工具集合交集的累计大小。
 - **P50 / P95 延迟：** 单条用例从发出 `/api/agent/chat` 到收到响应的墙钟耗时（含 Agent 进程内路由与工具调用），取第 50/95 百分位。
+
+## 6. P1 追加：RAG 知识库扩容与检索 A/B
+
+第 4 节曾写明"检索指标尚未落数"。P1 补齐了这一项，并把语料从 6 个 section 扩到 132 条条款级 chunk。
+
+- 语料：`knowledge/corpus_v2/corpus.jsonl`（12 篇银行/监管主题文件，132 chunks），由 `scripts/download_financial_docs.py` 确定性生成；每行含 `chunk_id / doc_id / doc_title / source / chapter / clause_no / text / tags`，按"条"切片，标题与文档名写入 metadata。
+- 查询集：`knowledge/corpus_v2/queries.json`（27 条用户口吻查询，gold 标到 chunk_id）。
+- 复现：`python scripts/run_rag_eval.py --embedder tfidf --rerank lexical`；装了 `requirements-rag.txt` 后可用 `--embedder bge --rerank bge` 跑生产模型。
+- 产物：`reports/rag_eval_p1.json`（含逐 query 的 top-5 命中与失配明细）。
+
+| 配置 | hit@1 | recall@3 | MRR@3 | 每次查询耗时 |
+| --- | --- | --- | --- | --- |
+| tfidf（字 bigram）向量，不重排 | 0.926 | 1.000 | 0.963 | 0.6 ms |
+| tfidf 向量 + 词法重排（BM25） | 0.963 | 1.000 | 0.981 | 1.2 ms |
+
+**结论：** 重排把 hit@1 从 0.926 提到 0.963（+3.7pp），MRR 从 0.963 提到 0.981；recall@3 在两种配置下都是 1.000，说明 132 条条款级语料对这批查询的召回没有瓶颈，剩余误差集中在"同一文档相邻条款"的排序上（例如 Q14 把 DOC06-C04 排到 DOC06-C02 前面）。
+
+**口径与限制（必须如实说明）：**
+
+1. 本次环境未能安装 `torch` / `sentence-transformers`（体积与网络限制），因此表中是 `tfidf` 向量基线，**不是** BGE 结果；同一脚本加 `--embedder bge` 即得到生产向量模型口径，表格数字会随之变化。
+2. 语料是"按真实监管文件风格构造的离线合成语料"（`source: synthetic://...`），不是真实抓取文本；它用于验证切片、评测与重排流程，不能用来宣称"对真实监管问答的准确率"。
+3. recall@3 达到上限后会掩盖重排差异，评估更细的排序质量应看 MRR 或引入更难的干扰项。
