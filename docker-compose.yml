@@ -1,0 +1,117 @@
+name: bankpilot
+
+# 一键拉起完整演示：MySQL 8 + Spring Boot + FastAPI Agent + Vue(nginx)
+#   cp .env.example .env   # 可选：填 MODEL_API_KEY 用真实模型，留空则 RULES 模式
+#   docker compose up -d --build
+#   浏览器打开 http://127.0.0.1:5173
+#
+# 说明：
+# - MySQL/Java 只在内网暴露，不占宿主机 3306/8080，避免和本地开发环境冲突；
+# - 对外只发布前端 5173 与 Agent 8000（可用 FRONTEND_PORT / AGENT_PORT 改）；
+# - Mock 银行模式见 README「无 Java/MySQL 时使用 Mock」。
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-bankpilot_root}
+      MYSQL_DATABASE: bankpilot
+      MYSQL_USER: bankpilot_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bankpilot_app}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # database/ 只读挂载，首次初始化由 init-demo.sh 按顺序导入并替换占位符密码
+      - ./database:/sql:ro
+      - ./docker/mysql/init-demo.sh:/docker-entrypoint-initdb.d/00-bankpilot-demo.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  banking-backend:
+    build:
+      context: ./banking-backend
+    restart: unless-stopped
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:-bankpilot_app}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/bankpilot?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      SERVER_ADDRESS: 0.0.0.0
+      TZ: Asia/Shanghai
+      # 演示默认打开 OTP 调试回显，方便在页面里直接看到验证码；真实环境必须关闭
+      BANKPILOT_DEMO_OTP_DEBUG_ENABLED: ${BANKPILOT_DEMO_OTP_DEBUG_ENABLED:-true}
+      BANKPILOT_DAY7_JOBS_ENABLED: ${BANKPILOT_DAY7_JOBS_ENABLED:-true}
+      BANKPILOT_DAY7_INITIAL_BALANCE: ${BANKPILOT_DAY7_INITIAL_BALANCE:-10000.00}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  agent-service:
+    build:
+      context: ./agent-service
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # 留空即 RULES 模式（无外部模型调用），填入后走 Chat Completions Tool Calling
+      MODEL_MODE: ${MODEL_MODE:-compatible}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-https://api.deepseek.com}
+      MODEL_NAME: ${MODEL_NAME:-deepseek-chat}
+      BANKPILOT_AGENT_INTERNAL_KEY: ${BANKPILOT_AGENT_INTERNAL_KEY:-}
+      BANKPILOT_CHECKPOINT_MODE: ${BANKPILOT_CHECKPOINT_MODE:-memory}
+      # 银行 API：全部指向 compose 内的 Java 服务（容器内不能用 127.0.0.1）
+      BANK_API_MODE: java
+      BANK_API_BASE: http://banking-backend:8080/api/demo
+      BANK_TRANSFER_API_BASE: http://banking-backend:8080/api/transfers
+      BANK_SUBSCRIPTION_API_BASE: http://banking-backend:8080/api/subscriptions
+      BANK_AUTH_API_BASE: http://banking-backend:8080/api/auth
+      BANK_CANCELLATION_API_BASE: http://banking-backend:8080/api/subscription-cancellations
+      BANK_AA_API_BASE: http://banking-backend:8080/api/aa
+      BANK_SCHEDULE_API_BASE: http://banking-backend:8080/api/scheduled-transfers
+      BANK_CONVERSATION_API_BASE: http://banking-backend:8080/api/conversations
+      BANK_WORKFLOW_SESSION_API_BASE: http://banking-backend:8080/api/workflow-sessions
+      BANK_RECOVERY_CLAIM_API_BASE: http://banking-backend:8080/api/workflow-recovery-claims
+      BANK_INVESTMENT_API_BASE: http://banking-backend:8080/api/demo/investments
+      BANK_CARD_API_BASE: http://banking-backend:8080/api/demo/cards
+      BANK_CARD_CONTROLS_API_BASE: http://banking-backend:8080/api/demo/card-controls
+      BANK_LIFE_API_BASE: http://banking-backend:8080/api/demo/life
+      BANK_BIRTHDAY_API_BASE: http://banking-backend:8080/api/demo/birthday
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+    depends_on:
+      banking-backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/agent/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      agent-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  mysql-data:
