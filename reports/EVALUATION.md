@@ -124,27 +124,36 @@ python scripts/d19_duplicate_replay.py --run --out reports/d19_duplicate_replay.
 - **命中禁止工具次数：** 各用例 `forbidden_tools` 与实际工具集合交集的累计大小。
 - **P50 / P95 延迟：** 单条用例从发出 `/api/agent/chat` 到收到响应的墙钟耗时（含 Agent 进程内路由与工具调用），取第 50/95 百分位。
 
-## 6. P1 追加：RAG 知识库扩容与检索 A/B
+## 6. P1 追加：RAG 知识库扩容与检索 A/B（BGE 真实向量实测）
 
 第 4 节曾写明"检索指标尚未落数"。P1 补齐了这一项，并把语料从 6 个 section 扩到 132 条条款级 chunk。
 
-- 语料：`knowledge/corpus_v2/corpus.jsonl`（12 篇银行/监管主题文件，132 chunks），由 `scripts/download_financial_docs.py` 确定性生成；每行含 `chunk_id / doc_id / doc_title / source / chapter / clause_no / text / tags`，按"条"切片，标题与文档名写入 metadata。
+- 语料：`knowledge/corpus_v2/corpus.jsonl`（12 篇银行/监管主题文件，132 chunks），由 `scripts/download_financial_docs.py` 确定性生成；每行含 `chunk_id / doc_id / doc_title / source / chapter / clause_no / text / tags`，按"条"切片。
 - 查询集：`knowledge/corpus_v2/queries.json`（27 条用户口吻查询，gold 标到 chunk_id）。
-- 复现：`python scripts/run_rag_eval.py --embedder tfidf --rerank lexical`；装了 `requirements-rag.txt` 后可用 `--embedder bge --rerank bge` 跑生产模型。
-- 产物：`reports/rag_eval_p1.json`（含逐 query 的 top-5 命中与失配明细）。
+- 复现：
+  ```powershell
+  python -m pip install -r agent-service/requirements-rag.txt --target .deps-rag --no-deps  # torch/torchvision 成对锁定
+  python scripts/fetch_bge_model.py --repo BAAI/bge-small-zh-v1.5 --out .cache/models/bge-small-zh-v1.5 --st-pooling cls --dim 512
+  python scripts/fetch_bge_model.py --repo BAAI/bge-reranker-base --out .cache/models/bge-reranker-base
+  $env:PYTHONPATH="$PWD/.deps-rag;$PWD/agent-service"; $env:HF_HUB_OFFLINE="1"
+  python scripts/run_rag_eval.py --embedder bge --rerank bge --out reports/rag_eval_bge.json
+  ```
+- 产物：`reports/rag_eval_bge.json`（BGE 真实向量，含逐 query 的 top-5 命中与失配明细）；`reports/rag_eval_p1.json` 保留无依赖 tfidf 基线，便于没有 GPU/模型权限的环境复跑。
 
-| 配置 | hit@1 | recall@3 | MRR@3 | 每次查询耗时 |
+| 配置 | hit@1 | recall@3 | MRR@3 | 单查询耗时 |
 | --- | --- | --- | --- | --- |
-| tfidf（字 bigram）向量，不重排 | 0.926 | 1.000 | 0.963 | 0.6 ms |
-| tfidf 向量 + 词法重排（BM25） | 0.963 | 1.000 | 0.981 | 1.2 ms |
+| bge-small-zh-v1.5（CLS 池化 + L2），不重排 | 0.926（25/27） | 1.000 | 0.963 | 11.1 ms |
+| bge 向量 + bge-reranker-base 交叉编码器重排 | **1.000（27/27）** | 1.000 | **1.000** | 322.5 ms |
+| （参考）tfidf 字 bigram + BM25 词法重排 | 0.963 | 1.000 | 0.981 | 1.2 ms |
 
-**结论：** 重排把 hit@1 从 0.926 提到 0.963（+3.7pp），MRR 从 0.963 提到 0.981；recall@3 在两种配置下都是 1.000，说明 132 条条款级语料对这批查询的召回没有瓶颈，剩余误差集中在"同一文档相邻条款"的排序上（例如 Q14 把 DOC06-C04 排到 DOC06-C02 前面）。
+**结论：** BGE 召回把 2 条查询从"第 2 位命中"变成"第 1 位命中"——重排后 hit@1 从 0.926 提到 1.000（+7.4pp），MRR 从 0.963 提到 1.000；代价是单查询耗时从 11.1 ms 涨到 322.5 ms（约 29 倍），因为交叉编码器要对 10 个候选逐对打分。召回本身没有瓶颈（recall@3 均为 1.000），剩余误差全部是"同一文档相邻条款"的排序问题（Q09 征信保存期限、Q19 代扣超额处理）。
 
 **口径与限制（必须如实说明）：**
 
-1. 本次环境未能安装 `torch` / `sentence-transformers`（体积与网络限制），因此表中是 `tfidf` 向量基线，**不是** BGE 结果；同一脚本加 `--embedder bge` 即得到生产向量模型口径，表格数字会随之变化。
-2. 语料是"按真实监管文件风格构造的离线合成语料"（`source: synthetic://...`），不是真实抓取文本；它用于验证切片、评测与重排流程，不能用来宣称"对真实监管问答的准确率"。
-3. recall@3 达到上限后会掩盖重排差异，评估更细的排序质量应看 MRR 或引入更难的干扰项。
+1. 模型权重来自 HuggingFace（本机 `hf-mirror.com` 直连返回 403，改走 `huggingface.co`），落在仓库内 `.cache/models/`（gitignored，约 1.2 GB），不提交、不随代码分发。
+2. `bge-small-zh-v1.5` 的 `modules.json` 由 `scripts/fetch_bge_model.py --st-pooling cls` 显式写入（CLS 池化 + L2 归一化），避免 SentenceTransformer 在缺少模块配置时静默回退到 mean pooling。
+3. 语料仍是"按真实监管文件风格构造的离线合成语料"（`source: synthetic://...`），用于验证切片、评测与重排流程，不能用来宣称"对真实监管问答的准确率"。
+4. recall@3 已到上限，重排收益体现在 hit@1 / MRR；27 条查询的评测集偏小，后续应扩到 80~100 条并加入同文档近义条款作为硬负例。
 
 ## 13. P1 拓展：多轮上下文与滚动摘要（真实模型实测）
 

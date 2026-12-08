@@ -1,4 +1,4 @@
-"""RAG retrieval evaluation for the P1 corpus (hit@1 / recall@3 / MRR) with rerank A/B.
+r"""RAG retrieval evaluation for the P1 corpus (hit@1 / recall@3 / MRR) with rerank A/B.
 
 Why this script exists
 ----------------------
@@ -25,9 +25,11 @@ shows off vs on, so a rerank gain or regression is visible without hand-waving.
 
 Usage::
 
+    # 依赖按 agent-service/requirements-rag.txt 锁定到 .deps-rag（torch/torchvision 成对安装）
+    set PYTHONPATH=%CD%/.deps-rag;%CD%/agent-service
     python scripts/run_rag_eval.py                  # auto embedder + both rerank modes
     python scripts/run_rag_eval.py --embedder tfidf --rerank lexical
-    python scripts/run_rag_eval.py --top-k 5 --out reports/rag_eval_p1.json
+    python scripts/run_rag_eval.py --top-k 5 --out reports/rag_eval_bge.json
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import statistics
 import sys
 import time
@@ -42,6 +45,17 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# 国内网络 + Windows 权限：把模型缓存固定到仓库内，并默认走 HF 镜像。
+# 必须在导入 sentence-transformers / huggingface_hub 之前设置，否则缓存目录已被解析。
+os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+os.environ.setdefault("HF_HOME", str(ROOT / ".cache" / "huggingface"))
+
+# 本地权重优先：scripts/fetch_bge_model.py 把权重落到仓库内，避免受网络与 C 盘权限影响。
+LOCAL_MODELS = ROOT / ".cache" / "models"
+LOCAL_EMBEDDER = LOCAL_MODELS / "bge-small-zh-v1.5"
+LOCAL_RERANKER = LOCAL_MODELS / "bge-reranker-base"
+
 CORPUS = ROOT / "knowledge" / "corpus_v2" / "corpus.jsonl"
 QUERIES = ROOT / "knowledge" / "corpus_v2" / "queries.json"
 DEFAULT_OUT = ROOT / "reports" / "rag_eval_p1.json"
@@ -128,7 +142,7 @@ class BgeEmbedder:
     def __init__(self, texts: list[str]) -> None:
         from sentence_transformers import SentenceTransformer  # noqa: PLC0415
 
-        self.model = SentenceTransformer("BAAI/bge-small-zh-v1.5", device="cpu")
+        self.model = SentenceTransformer(str(LOCAL_EMBEDDER) if LOCAL_EMBEDDER.exists() else "BAAI/bge-small-zh-v1.5", device="cpu")
         self.matrix = self.model.encode(texts, normalize_embeddings=True, batch_size=16)
 
     def encode_queries(self, texts: list[str]) -> list:
@@ -200,7 +214,7 @@ class BgeReranker:
     def __init__(self) -> None:
         from sentence_transformers import CrossEncoder  # noqa: PLC0415
 
-        self.model = CrossEncoder("BAAI/bge-reranker-base", device="cpu", max_length=512)
+        self.model = CrossEncoder(str(LOCAL_RERANKER) if LOCAL_RERANKER.exists() else "BAAI/bge-reranker-base", device="cpu", max_length=512)
 
     def rerank(self, query: str, candidates: list[dict]) -> list[dict]:
         pairs = [(query, c["text"]) for c in candidates]
