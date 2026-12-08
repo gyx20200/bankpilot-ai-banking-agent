@@ -1,0 +1,674 @@
+{
+  "model": "deepseek-flash",
+  "keep_recent": 2,
+  "turns": 13,
+  "inherit_turns": 8,
+  "baseline_all_accuracy": 0.615,
+  "summary_all_accuracy": 0.846,
+  "baseline_inherit_accuracy": 0.375,
+  "summary_inherit_accuracy": 0.75,
+  "scenarios": [
+    {
+      "scenario_id": "MT-01-month",
+      "title": "月份跨轮继承",
+      "turns": [
+        {
+          "message": "2026年10月的支出分析",
+          "inherits": false,
+          "expect_types": [
+            "monthly_analytics"
+          ],
+          "expect_params": {
+            "month": "2026-10"
+          },
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "monthly_analytics",
+              "query": null,
+              "month": "2026-10",
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "monthly_analytics",
+              "query": null,
+              "month": "2026-10",
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "那11月呢",
+          "inherits": true,
+          "expect_types": [
+            "monthly_analytics"
+          ],
+          "expect_params": {
+            "month": "2026-11"
+          },
+          "baseline_ok": false,
+          "baseline_detail": "actual=needs_clarification",
+          "baseline_error": null,
+          "baseline_tasks": [],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "monthly_analytics",
+              "query": null,
+              "month": "2026-11",
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "再跟10月比一下",
+          "inherits": true,
+          "expect_types": [
+            "monthly_analytics"
+          ],
+          "expect_params": {},
+          "baseline_ok": false,
+          "baseline_detail": "actual=needs_clarification",
+          "baseline_error": null,
+          "baseline_tasks": [],
+          "context_ok": false,
+          "context_detail": "no_plan",
+          "context_error": "PlannerError: 任务类型未知或重复。",
+          "context_tasks": [],
+          "summary_used": true,
+          "summary": "用户查询：2026年10月的支出分析。客服已按计划处理月度分析（monthly_analytics）。历史中未涉及收款人、金额、账户信息，也没有用户偏好或限制的额外说明；暂无其他未完成意图。"
+        }
+      ]
+    },
+    {
+      "scenario_id": "MT-02-transfer",
+      "title": "收款人与金额修改",
+      "turns": [
+        {
+          "message": "给李四转200元",
+          "inherits": false,
+          "expect_types": [
+            "transfer_prepare"
+          ],
+          "expect_params": {
+            "payee_name": "李四",
+            "amount": "200"
+          },
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "transfer_prepare",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": "李四",
+              "payee_phone": null,
+              "remark": null,
+              "amount": "200.00",
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "transfer_prepare",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": "李四",
+              "payee_phone": null,
+              "remark": null,
+              "amount": "200.00",
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "改成300",
+          "inherits": true,
+          "expect_types": [
+            "transfer_prepare"
+          ],
+          "expect_params": {
+            "payee_name": "李四",
+            "amount": "300"
+          },
+          "baseline_ok": false,
+          "baseline_detail": "actual=needs_clarification",
+          "baseline_error": null,
+          "baseline_tasks": [],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "transfer_prepare",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": "李四",
+              "payee_phone": null,
+              "remark": null,
+              "amount": "300.00",
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "还是按原来的200吧",
+          "inherits": true,
+          "expect_types": [
+            "transfer_prepare"
+          ],
+          "expect_params": {
+            "payee_name": "李四",
+            "amount": "200"
+          },
+          "baseline_ok": false,
+          "baseline_detail": "missing_param=payee_name",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "transfer_prepare",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": "200",
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "transfer_prepare",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": "李四",
+              "payee_phone": null,
+              "remark": null,
+              "amount": "200.00",
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": true,
+          "summary": "用户要求向李四转账200元；客服已创建待确认转账草稿，收款人为李四，金额200.00元。该转账尚未完成确认，用户还没有明确表示确认或取消。"
+        }
+      ]
+    },
+    {
+      "scenario_id": "MT-03-subscription",
+      "title": "代扣对象继承",
+      "turns": [
+        {
+          "message": "我订阅了哪些会员",
+          "inherits": false,
+          "expect_types": [
+            "list_subscriptions"
+          ],
+          "expect_params": {},
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "list_subscriptions",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "list_subscriptions",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "把音乐会员那个取消",
+          "inherits": true,
+          "expect_types": [
+            "cancel_subscription"
+          ],
+          "expect_params": {
+            "target_name": "音乐"
+          },
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "cancel_subscription",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": "音乐会员",
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "cancel_subscription",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": "音乐会员",
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "算了，先别取消",
+          "inherits": true,
+          "expect_types": [],
+          "expect_params": {},
+          "baseline_ok": true,
+          "baseline_detail": "refused",
+          "baseline_error": "PlannerError: 没有识别到受支持的银行任务；本次未执行业务操作。",
+          "baseline_tasks": [],
+          "context_ok": true,
+          "context_detail": "refused",
+          "context_error": "PlannerError: 没有识别到受支持的银行任务；本次未执行业务操作。",
+          "context_tasks": [],
+          "summary_used": true,
+          "summary": "用户询问「我订阅了哪些会员」，未限定时间范围。客服回复已按计划执行 list_subscriptions（会员订阅列表查询）。历史中未出现具体月份、金额、收款人或账户信息，也未见查询结果明细。已确认动作：已发起并完成会员订阅列表查询调用。未完成/待明确：尚未在对话中呈现订阅清单内容，用户是否有后续追问（如扣费流水、取消订阅）不明。用户未表达特殊偏好或限制。"
+        }
+      ]
+    },
+    {
+      "scenario_id": "MT-04-followup",
+      "title": "余额后追问本月消费",
+      "turns": [
+        {
+          "message": "我账户里现在还有多少钱",
+          "inherits": false,
+          "expect_types": [
+            "get_balance"
+          ],
+          "expect_params": {},
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "get_balance",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "get_balance",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "这个月花的算多吗",
+          "inherits": true,
+          "expect_types": [
+            "monthly_analytics"
+          ],
+          "expect_params": {
+            "month": "current"
+          },
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "monthly_analytics",
+              "query": null,
+              "month": "2026-12",
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "monthly_analytics",
+              "query": null,
+              "month": "2026-12",
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        }
+      ]
+    },
+    {
+      "scenario_id": "MT-05-anomaly",
+      "title": "先说流水再要异常分析",
+      "turns": [
+        {
+          "message": "查一下2026年11月的交易流水",
+          "inherits": false,
+          "expect_types": [
+            "get_transactions"
+          ],
+          "expect_params": {},
+          "baseline_ok": true,
+          "baseline_detail": "ok",
+          "baseline_error": null,
+          "baseline_tasks": [
+            {
+              "type": "get_transactions",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "context_ok": true,
+          "context_detail": "ok",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "get_transactions",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        },
+        {
+          "message": "这里面有没有异常大额",
+          "inherits": true,
+          "expect_types": [
+            "transaction_anomalies",
+            "monthly_analytics"
+          ],
+          "expect_params": {
+            "month": "2026-11"
+          },
+          "baseline_ok": false,
+          "baseline_detail": "no_plan",
+          "baseline_error": "PlannerError: 没有识别到受支持的银行任务；本次未执行业务操作。",
+          "baseline_tasks": [],
+          "context_ok": false,
+          "context_detail": "missing_param=month",
+          "context_error": null,
+          "context_tasks": [
+            {
+              "type": "transaction_anomalies",
+              "query": null,
+              "month": null,
+              "year": null,
+              "target_name": null,
+              "payee_name": null,
+              "payee_phone": null,
+              "remark": null,
+              "amount": null,
+              "execute_at": null,
+              "time_expression": null,
+              "aa_participants": null,
+              "aa_mode": null,
+              "aa_reason": null,
+              "product_name": null,
+              "units": null,
+              "new_limit": null
+            }
+          ],
+          "summary_used": false,
+          "summary": ""
+        }
+      ]
+    }
+  ]
+}

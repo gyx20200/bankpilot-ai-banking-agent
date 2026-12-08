@@ -1,4 +1,25 @@
-# D8 optional public-knowledge retrieval stack; installed only on Agent/Python host.
-# Verify platform wheels and resolved versions on Windows before committing lock constraints.
+# D8 optional public-knowledge retrieval stack (Agent/Python host only).
+#
+# P1 起锁定到一套在 Windows + Python 3.13 上实测可用的组合：
+#   1) torch 与 torchvision 必须按官方 ABI 成对安装。直接 `pip install sentence-transformers`
+#      会拉最新 torch，与系统里已有的 torchvision 不匹配，导入时抛
+#      `RuntimeError: operator torchvision::nms does not exist`。
+#   2) transformers 固定在 4.x：5.x 在导入 PreTrainedModel 时依赖 torchvision 探测，
+#      版本不匹配会让整个 transformers 不可导入。
+#   3) Python 3.13 没有 torch 2.5.0 / 2.4.0 的 wheel（最早 2.6.0），因此这里锁
+#      2.9.1 + 0.24.1（与本机验证过的配对一致）；Python 3.11 可用
+#      torch==2.5.0 + torchvision==0.20.0。
+#
+# 安装方式（不污染系统 Python，也不让 pip 重新解析 torch）：
+#   python -m pip install -r agent-service/requirements-rag.txt --target .deps-rag --no-deps
+#   python -m pip install "chromadb>=1.2,<2" --target .deps-rag
+# 运行评测时把 .deps-rag 放进 PYTHONPATH（见 scripts/run_rag_eval.py 头部说明）。
+
+torch==2.9.1
+torchvision==0.24.1
+transformers==4.49.0
+sentence-transformers==3.4.1
+tokenizers==0.21.4
+huggingface-hub==0.29.3
+safetensors==0.5.3
 chromadb>=1.2,<2
-sentence-transformers>=3,<6

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "note": "P1 检索评测集：查询均为用户口吻，gold 指向 knowledge/corpus_v2/corpus.jsonl 中应被检索到的条款 chunk。",
+  "queries": [
+    {"query_id": "Q01", "query": "存款保险最高能赔多少钱", "gold": ["DOC01-C02"]},
+    {"query_id": "Q02", "query": "存款保险保费多久交一次", "gold": ["DOC01-C05"]},
+    {"query_id": "Q03", "query": "一类户和二类户有什么区别", "gold": ["DOC02-C02"]},
+    {"query_id": "Q04", "query": "三类户余额上限和单日交易限额是多少", "gold": ["DOC02-C05"]},
+    {"query_id": "Q05", "query": "二类户非绑定账户转入资金日累计限额", "gold": ["DOC02-C06"]},
+    {"query_id": "Q06", "query": "大额交易报告要在几个工作日内提交", "gold": ["DOC03-C03"]},
+    {"query_id": "Q07", "query": "自然人账户多少金额算大额交易", "gold": ["DOC03-C06"]},
+    {"query_id": "Q08", "query": "可疑交易报告应该包含哪些内容", "gold": ["DOC03-C08"]},
+    {"query_id": "Q09", "query": "征信机构能不能采集个人疾病和基因信息", "gold": ["DOC04-C04"]},
+    {"query_id": "Q10", "query": "征信不良信息保存期限是多久", "gold": ["DOC04-C06"]},
+    {"query_id": "Q11", "query": "征信信息泄露要在多长时间内向监管报告", "gold": ["DOC04-C08"]},
+    {"query_id": "Q12", "query": "收集人脸指纹等生物识别信息有什么限制", "gold": ["DOC05-C04"]},
+    {"query_id": "Q13", "query": "个人金融信息在界面展示时要不要脱敏", "gold": ["DOC05-C09"]},
+    {"query_id": "Q14", "query": "理财产品风险等级怎么划分", "gold": ["DOC06-C02"]},
+    {"query_id": "Q15", "query": "R3及以上风险等级的产品能卖给什么客户", "gold": ["DOC06-C04"]},
+    {"query_id": "Q16", "query": "私募理财产品的销售起点金额是多少", "gold": ["DOC06-C08"]},
+    {"query_id": "Q17", "query": "理财销售录音录像资料保存多久", "gold": ["DOC06-C10"]},
+    {"query_id": "Q18", "query": "代扣授权最长有效期是几年", "gold": ["DOC07-C04"]},
+    {"query_id": "Q19", "query": "代扣金额超过授权限额银行怎么处理", "gold": ["DOC07-C06"]},
+    {"query_id": "Q20", "query": "涉案账户多长时间内要止付冻结", "gold": ["DOC08-C04"]},
+    {"query_id": "Q21", "query": "向陌生账户大额转账有没有延迟到账要求", "gold": ["DOC08-C08"]},
+    {"query_id": "Q22", "query": "手机银行转账单笔限额和单日累计限额是多少", "gold": ["DOC09-C03"]},
+    {"query_id": "Q23", "query": "新开户30天内非柜面转账限额是多少", "gold": ["DOC09-C06"]},
+    {"query_id": "Q24", "query": "信用卡账单分期最多可以分多少期", "gold": ["DOC10-C05"]},
+    {"query_id": "Q25", "query": "贷款发放不满一年提前还款违约金怎么收", "gold": ["DOC11-C06"]},
+    {"query_id": "Q26", "query": "个人年度便利化购汇额度是多少美元", "gold": ["DOC12-C02"]},
+    {"query_id": "Q27", "query": "跨境汇款单笔5000美元以上需要提供什么材料", "gold": ["DOC12-C04"]}
+  ]
+}

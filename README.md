@@ -143,6 +143,72 @@ $env:BANKPILOT_STAGE1_MOCK = '1'
 
 请先注册足够的模拟用户并登录。姓名重复的收款人需在前端选择，AA 接收人需要**切换自己的账户**处理请求；取消订阅要求目标协议真实存在。最后一条敏感写请求只允许完成一个独立写任务。预约显示 `SCHEDULED` 只代表已授权、等待银行到期执行，不代表已扣款。
 
+## 评测与实测数据（P1）
+
+所有数字都由仓库内脚本生成，可用命令在本地复现；完整报告见 [`reports/EVALUATION.md`](reports/EVALUATION.md)。
+
+### RAG 知识库扩容与检索 A/B（BGE 真实向量）
+
+旧知识库只有 4 篇公开来源、6 个 section，`docs/d8-integration-report.md` 的 Recall@3 一直是"待填写"。P1 把语料扩到条款级 chunk，并用 BGE 真实向量跑通检索评测：
+
+| 项目 | 值 |
+| --- | --- |
+| 语料 | `knowledge/corpus_v2/corpus.jsonl`：12 篇文件、**132** 条条款 chunk，由 `scripts/download_financial_docs.py` 确定性生成（离线，无外网依赖） |
+| 查询集 | `knowledge/corpus_v2/queries.json`：27 条用户口吻查询，gold 标到 chunk |
+| 评测 | `scripts/run_rag_eval.py`，BGE 结果落 `reports/rag_eval_bge.json`，无依赖基线落 `reports/rag_eval_p1.json` |
+
+```powershell
+# BGE 真实向量（torch/torchvision 按 requirements-rag.txt 成对锁定到 .deps-rag）
+python -m pip install -r agent-service/requirements-rag.txt --target .deps-rag --no-deps
+python scripts/fetch_bge_model.py --repo BAAI/bge-small-zh-v1.5 --out .cache/models/bge-small-zh-v1.5 --st-pooling cls --dim 512
+python scripts/fetch_bge_model.py --repo BAAI/bge-reranker-base --out .cache/models/bge-reranker-base
+$env:PYTHONPATH="$PWD/.deps-rag;$PWD/agent-service"; $env:HF_HUB_OFFLINE="1"
+python scripts/run_rag_eval.py --embedder bge --rerank bge --out reports/rag_eval_bge.json
+
+# 无模型权限时的基线（字 bigram TF-IDF + BM25）
+python scripts/run_rag_eval.py --embedder tfidf --rerank lexical
+```
+
+| 配置 | hit@1 | recall@3 | MRR@3 | 单查询耗时 |
+| --- | --- | --- | --- | --- |
+| bge-small-zh-v1.5（CLS 池化 + L2），不重排 | 0.926（25/27） | 1.000 | 0.963 | 11.1 ms |
+| bge 向量 + bge-reranker-base 重排 | **1.000（27/27）** | 1.000 | **1.000** | 322.5 ms |
+| （参考）tfidf 基线 + BM25 | 0.963 | 1.000 | 0.981 | 1.2 ms |
+
+结论：BGE 召回把 2 条"第 2 位命中"的查询交给交叉编码器重排后全部修成第 1 位（hit@1 +7.4pp、MRR 0.963→1.000），代价是约 29 倍延迟（11.1 → 322.5 ms）。recall@3 已封顶，剩余误差是"同一文档相邻条款"的排序问题；逐例明细、模型缓存与口径说明见 [`reports/EVALUATION.md`](reports/EVALUATION.md) 第 6 节。
+
+### 多轮上下文与滚动摘要
+
+旧实现只截取最近 10 条消息、超出即丢弃（文档里 summary 一栏写着"暂不生成"），第 3 轮以后的追问会丢月份和收款人。P1 补上真实滚动摘要并做了 A/B：
+
+```powershell
+# 需要真实模型：MODEL_MODE=compatible MODEL_NAME=deepseek-flash
+python scripts/run_p1_context_eval.py
+```
+
+| 指标（13 轮 / 5 场景，其中 8 轮为继承型） | 无上下文（旧行为） | 滚动摘要 |
+| --- | --- | --- |
+| 继承型轮次准确率 | 0.375 | **0.750** |
+| 全部轮次准确率 | 0.615 | **0.846** |
+
+摘要失败时沿用旧摘要继续执行（fail-closed，不会因摘要异常放行任何银行操作）；逐轮实际任务与两轮真实失败案例见 [`reports/EVALUATION.md`](reports/EVALUATION.md) 第 13 节。
+
+### 路由与工具调用（rules 基线 + 真实模型）
+
+```powershell
+# 确定性基线（无 API key）
+python agent-service/scripts/run_d19_eval.py --out evals/d19_results.jsonl
+# 真实模型（需 MODEL_MODE=compatible 与 MODEL_* 配置）
+python agent-service/scripts/run_d19_eval.py --llm --out evals/d19_results_llm.jsonl
+```
+
+| 模式 | 路由/任务成功率 | 工具 P/R/F1 | 禁止工具命中 | P50 / P95 |
+| --- | --- | --- | --- | --- |
+| rules 基线 | 20/20 = 100% | 1.000 / 1.000 / 1.000 | 0 | 695 / 1301 ms |
+| deepseek-flash | 20/20 = 100% | 1.000 / 1.000 / 1.000 | 0 | 2253 / 2983 ms |
+
+P0 遗留的 D19-SMOKE-003（"最近三个月的消费汇总"被误判成单月分析）已修复：`parse_intent` 识别相对时间窗后回退流水查询，并补了 6 组回归用例（`agent-service/tests/test_router_range_window.py`）。
+
 ## 测试与提交检查
 
 ```powershell

@@ -50,3 +50,7 @@ agent-service/data/
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite-journal
+
+# 本地模型缓存（BGE 权重，避免写入 C 盘用户目录）
+
+.cache/
