@@ -10,7 +10,7 @@ def pct(xs, p):
 def main():
     ap = argparse.ArgumentParser(description="汇总 D19 Agent Evaluation JSONL")
     ap.add_argument("--input", default="evals/d19_results.jsonl")
-    ap.add_argument("--out", default="reports/D19_EVALUATION.md")
+    ap.add_argument("--out", default=None, help="写入 Markdown 的路径；省略时打印到标准输出")
     args = ap.parse_args()
     rows = []
     for line_no, line in enumerate(Path(args.input).read_text(encoding="utf-8").splitlines(), 1):
@@ -46,10 +46,15 @@ def main():
     for r in rows:
         bad = bool(set(r.get("forbidden_tools", [])) & set(r.get("actual_tools", [])))
         lines.append(f"| {r.get('case_id','')} | {r.get('expected_route','')} | {r.get('actual_route','')} | {r.get('actual_success','')} | {r.get('latency_ms','')} | {bad} |")
-    out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"样本={len(rows)} 路由准确率={route_ok}/{route_n if route_n else 0} 任务成功率={success}/{success_n if success_n else 0} 禁止工具命中={forbidden_hits}")
-    print(f"REPORT: {out}")
+    markdown = "\n".join(lines) + "\n"
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(markdown, encoding="utf-8")
+        print(f"样本={len(rows)} 路由准确率={route_ok}/{route_n if route_n else 0} 任务成功率={success}/{success_n if success_n else 0} 禁止工具命中={forbidden_hits}")
+        print(f"REPORT: {out}")
+    else:
+        print(markdown, end="")
 
 if __name__ == "__main__":
     main()
