@@ -1,5 +1,7 @@
 # BankPilot｜AI 智能银行 Agent 系统
 
+[![CI](https://github.com/gyx20200/bankpilot-ai-banking-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/gyx20200/bankpilot-ai-banking-agent/actions/workflows/ci.yml)
+
 > **银行业务模拟系统 · 比赛项目**。以自然语言调用受约束的银行工具，完成账户查询、收支分析、转账、订阅代扣、AA 收付款与单次定时转账。**所有账户、余额和资金交易均为模拟数据，不连接真实银行或支付网络。**
 
 ## 项目简介
@@ -142,6 +144,18 @@ $env:BANKPILOT_STAGE1_MOCK = '1'
 
 随后把 `agent-service/.env` 改为：`BANK_API_MODE=mock`，并将 **全部** `BANK_*_API_BASE` 和 `BANK_API_BASE` 中的 `8080` 统一改为 `18080`，重启 FastAPI。不能只改部分 URL，否则会出现 AA、预约或身份验证访问错误端口。Mock 测试 OTP 为 `246810`（**仅此本地 Mock**；Java 的 OTP 行为以其实现和环境设置为准）。
 
+### 一键冒烟验证
+
+整套服务起来后，可直接在 Agent 容器里跑仓库自带的冒烟脚本（只做只读查询与“准备后拒绝”，不产生真实资金变化）：
+
+```bash
+docker compose exec -T agent-service python /app/scripts/e2e_smoke.py
+```
+
+脚本依次验证：登录 → Agent 健康检查 → 账户余额 → 上月流水 → 预约转账列表 → 转账准备并拒绝审批 → 理财画像读取；任一步骤非 200 即以非 0 退出，输出每步的 HTTP 状态与耗时。本机直连时用 `JAVA_BASE` / `AGENT_BASE` 指向 8080 / 8000，详见脚本头部说明。
+
+CI（GitHub Actions）会同时跑 `agent-service` 的 pytest 与 `docker compose config` 校验，配置见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。
+
 ## 前端（Vue 3）
 
 聊天工作台是一个 Vue 3 + Vite 单页应用，只调用 FastAPI Agent（默认 8000），不直连 Java 服务；浏览器侧全部同源相对路径，因此没有 CORS 与 .env。
@@ -158,9 +172,13 @@ frontend/
 
 本地开发：cd frontend && npm ci && npm run dev；用一个 Docker 命令起整套后端见上文「快速开始」。代理、组件清单与常见问题见 [前端开发指南](docs/frontend-guide.md)。
 
-![Agent 对话与动态工作流卡片](docs/images/chat-demo.png)
+![AI 助手：自然语言发起任务，卡片展示银行返回的结构化结果](docs/images/chat-demo.png)
 
-![断点恢复后的转账审批页](docs/images/recovery-demo.png)
+*AI 助手工作台：输入业务指令后，Agent 规划任务并调用银行接口，结果以卡片呈现；涉及资金或状态变更时进入人工确认。*
+
+![业务中心：理财、卡片、生日记忆与预算的独立入口](docs/images/business-center.png)
+
+*业务中心：除对话外的独立业务页（理财中心、银行卡管理、生日记忆/预算、生日礼物采购），所有敏感操作仍走银行侧审批。*
 
 ## 演示指令（每条单独发送）
 
