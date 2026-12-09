@@ -38,6 +38,7 @@ const balance = computed(() => results.value.get_balance?.status === 'SUCCESS' ?
 const transactions = computed(() => results.value.get_transactions?.status === 'SUCCESS' && Array.isArray(results.value.get_transactions.data) ? results.value.get_transactions.data : null)
 const payees = computed(() => results.value.get_payees?.status === 'SUCCESS' && Array.isArray(results.value.get_payees.data) ? results.value.get_payees.data : null)
 const subscriptions = computed(() => results.value.list_subscriptions?.status === 'SUCCESS' && Array.isArray(results.value.list_subscriptions.data) ? results.value.list_subscriptions.data : null)
+const schedules = computed(() => results.value.list_schedules?.status === 'SUCCESS' && Array.isArray(results.value.list_schedules.data) ? results.value.list_schedules.data : null)
 const monthly = computed(() => results.value.monthly_analytics?.status === 'SUCCESS' ? results.value.monthly_analytics.data : null)
 const annual = computed(() =>
     results.value.annual_analytics?.status === 'SUCCESS'
@@ -87,6 +88,7 @@ const showBalance = computed(() => balance.value && requested.value.has('get_bal
 const showTransactions = computed(() => transactions.value && requested.value.has('get_transactions'))
 const showPayees = computed(() => payees.value && requested.value.has('get_payees'))
 const showSubscriptions = computed(() => subscriptions.value && requested.value.has('list_subscriptions'))
+const showSchedules = computed(() => schedules.value && requested.value.has('list_schedules'))
 const showMonthly = computed(() => monthly.value && requested.value.has('monthly_analytics'))
 const showAnnual = computed(() =>
     annual.value && requested.value.has('annual_analytics')
@@ -99,6 +101,7 @@ const hasVisibleRead = computed(() =>
     showTransactions.value ||
     showPayees.value ||
     showSubscriptions.value ||
+    showSchedules.value ||
     showMonthly.value ||
     showAnnual.value ||
     showAnomalies.value ||
@@ -111,6 +114,7 @@ const readCount = computed(() =>
       showTransactions,
       showPayees,
       showSubscriptions,
+      showSchedules,
       showMonthly,
       showAnnual,
       showAnomalies,
@@ -132,6 +136,8 @@ const taskNames = {
   skill_monthly_finance_review: '月度财务体检',
   skill_account_snapshot: '账户概览',
   skill_subscription_review: '订阅巡检',
+  list_schedules: '预约转账记录',
+  scheduled_transfer_cancel: '取消预约转账',
 }
 const states = {
   COMPLETED: '任务完成',
@@ -186,6 +192,20 @@ function when(t) {
 
 function merchant(s) {
   return s.merchantName || s.merchant_name || '未知商户'
+}
+
+function scheduleState(value) {
+  return ({
+    SCHEDULED: '待执行',
+    PENDING_AUTH: '待授权',
+    EXECUTED: '已执行',
+    CANCELLED: '已取消',
+    FAILED: '执行失败',
+  })[value] || value || '未知状态'
+}
+
+function scheduleTime(row) {
+  return (row.executeAt || '').replace('T', ' ').replace('+08:00', '')
 }
 
 function labelOf(item) {
@@ -289,6 +309,22 @@ function reject(kind) {
             p.payeeAccountMasked || p.accountMasked || ''
           }}</small></div>
       </div>
+    </div>
+
+    <div v-if="showSchedules" class="result-card" aria-label="预约转账记录">
+      <div class="result-title"><span class="result-glyph teal" aria-hidden="true">◷</span>
+        <div><strong>预约转账记录</strong><small>本人尚未执行与已处理的单次预约</small></div>
+        <span class="result-title-side">{{ schedules.length }} 笔</span></div>
+      <div v-if="!schedules.length" class="empty-line">暂无预约转账</div>
+      <div v-for="(row, i) in schedules" :key="row.scheduleId || i" class="result-line">
+        <div><strong>{{ row.payeeName }} · {{ row.accountMasked }}</strong>
+          <small>预约编号 {{ row.scheduleId }} · {{ scheduleTime(row) }}</small>
+        </div>
+        <b :class="row.status === 'CANCELLED' || row.status === 'FAILED' ? 'money-out' : ''">
+          {{ money(row.amount) }} · {{ scheduleState(row.status) }}
+        </b>
+      </div>
+      <p class="soft-note">要取消某一笔，直接说「取消收款人 + 金额（或执行时间）」，例如「取消李四 20 元那笔」。</p>
     </div>
 
     <div v-if="showSubscriptions" class="result-card">

@@ -75,10 +75,17 @@ def assistant_reply_text(view: dict) -> str:
                     notes.append(f"{month} 已扫描{scanned}笔支出，发现{count}条待核实规则事件；不代表确认盗刷或重复扣款")
         for task, label in (("get_transactions", "最近交易"),
                             ("get_payees", "收款人"),
-                            ("list_subscriptions", "订阅代扣")):
+                            ("list_subscriptions", "订阅代扣"),
+                            ("list_schedules", "预约转账")):
             item = reads.get(task, {})
             if item.get("status") == "SUCCESS" and isinstance(item.get("data"), list):
-                notes.append(f"已查询{len(item['data'])}条{label}记录")
+                if task == "list_schedules":
+                    pending = sum(1 for row in item["data"]
+                                  if isinstance(row, dict)
+                                  and row.get("status") in ("SCHEDULED", "PENDING_AUTH"))
+                    notes.append(f"已查询{len(item['data'])}条{label}记录，其中{pending}条尚未执行")
+                else:
+                    notes.append(f"已查询{len(item['data'])}条{label}记录")
 
         knowledge = reads.get("knowledge_search", {})
         has_public_knowledge = False
@@ -155,6 +162,10 @@ def assistant_reply_text(view: dict) -> str:
         "WAITING_AA_CONFIRMATION": "AA 收款草稿当时已准备；是否已发布请查询最新状态。",
         "WAITING_APPROVAL": "取消代扣申请当时处于待审批状态；当前是否取消请查询最新状态。",
         "WAITING_SCHEDULE_AUTH": "预约转账当时等待独立确认及演示 OTP 验证；当前状态请查询原订单。",
+        "WAITING_SCHEDULE_CANCEL": "预约取消当时等待本人确认；当前状态请查询原预约。",
+        "TARGET_NOT_FOUND": "没有找到匹配的预约，未发起取消；请核对收款人、金额或执行时间。",
+        "TARGET_AMBIGUOUS": "匹配到多笔预约，需要您指明具体哪一笔；未发起取消。",
+        "TARGET_INVALID": "目标信息不完整，无法确认要操作哪一笔；未发起操作。",
         "NEEDS_CLARIFICATION": "业务参数不足，请补充明确的业务指令；没有据此执行新的银行操作。",
         "NOT_IMPLEMENTED_YET": "当前请求包含尚未实现的业务能力；未执行对应的银行操作。",
         "REJECTED": "用户已拒绝该操作；具体银行订单状态请重新核验。",
