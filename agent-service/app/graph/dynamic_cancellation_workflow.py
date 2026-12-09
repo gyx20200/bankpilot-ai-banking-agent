@@ -3,6 +3,8 @@
 Only the authenticated resume endpoint can trigger banking authorization.
 The graph never allows transfer and cancellation to run in the same request.
 """
+import re
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, NotRequired, TypedDict
 from uuid import uuid4
 
@@ -618,6 +620,63 @@ def _relative_target_day(text: str, today):
     return None
 
 
+def _explicit_target_day(text: str, today):
+    """An absolute date the user typed wins over a relative expression."""
+    from datetime import date
+    full = re.search(r'(\d{4})[-/](\d{1,2})[-/](\d{1,2})', text or '')
+    if full:
+        try:
+            return date(int(full.group(1)), int(full.group(2)), int(full.group(3)))
+        except ValueError:
+            return None
+    partial = re.search(r'(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?', text or '')
+    if partial:
+        try:
+            return date(today.year, int(partial.group(1)), int(partial.group(2)))
+        except ValueError:
+            return None
+    return _relative_target_day(text, today)
+
+
+def _explicit_amount(text: str):
+    """Only trust a number that is explicitly money; dates and clocks are excluded."""
+    for match in re.finditer(r'(\d+(?:\.\d+)?)\s*元', text or ''):
+        try:
+            return Decimal(match.group(1))
+        except InvalidOperation:
+            continue
+    return None
+
+
+def _explicit_clock(text: str):
+    """Return (hour, minute) when the user stated a time of day."""
+    match = re.search(r'T(\d{1,2}):(\d{2})', text or '')
+    if match is None:
+        match = re.search(r'(?<![\d.])(\d{1,2})[:：](\d{2})(?![\d.])', text or '')
+    if match is not None:
+        hour, minute = int(match.group(1)), int(match.group(2))
+    else:
+        match = re.search(r'(\d{1,2})\s*点\s*(\d{1,2})\s*分?', text or '')
+        if match is None:
+            return None
+        hour, minute = int(match.group(1)), int(match.group(2))
+    if 0 <= hour <= 23 and 0 <= minute <= 59:
+        return hour, minute
+    return None
+
+
+def _same_amount(value, expected) -> bool:
+    try:
+        return Decimal(str(value)) == Decimal(str(expected))
+    except (InvalidOperation, ValueError):
+        return False
+
+
+def _same_clock(execute_at, clock) -> bool:
+    match = re.search(r'T(\d{2}):(\d{2})', str(execute_at or ''))
+    return match is not None and (int(match.group(1)), int(match.group(2))) == clock
+
+
 def _schedule_view(item: dict) -> dict:
     return {'scheduleId': str(item.get('scheduleId', '')),
             'payeeName': item.get('payeeName', ''),
@@ -637,8 +696,11 @@ def resolve_schedule_target(state: State) -> dict:
     if not open_rows:
         return {'status': 'TARGET_NOT_FOUND',
                 'details': '当前没有待授权或待执行的预约转账，未发起取消。'}
-    hint = f"{task.get('time_expression') or ''}{task.get('payee_name') or ''}"
-    day = _relative_target_day(hint, datetime.now(CN).date())
+    # The planner only reliably carries payee for this read-only task; the rest of
+    # the discriminating detail is in what the user actually typed.
+    text = f"{state.get('message') or ''} {task.get('time_expression') or ''} {task.get('payee_name') or ''}"
+    today = datetime.now(CN).date()
+    day = _explicit_target_day(text, today)
     narrowed = open_rows
     if day is not None:
         same_day = [r for r in narrowed if str(r.get('executeAt', ''))[:10] == day.isoformat()]
@@ -647,11 +709,21 @@ def resolve_schedule_target(state: State) -> dict:
     if payee:
         same_payee = [r for r in narrowed if str(r.get('payeeName', '')).strip() == payee]
         narrowed = same_payee or narrowed
+    amount = task.get('amount') or _explicit_amount(text)
+    if amount is not None:
+        same_amount = [r for r in narrowed if _same_amount(r.get('amount'), amount)]
+        narrowed = same_amount or narrowed
+    clock = _explicit_clock(text)
+    if clock is not None and len(narrowed) > 1:
+        same_clock = [r for r in narrowed if _same_clock(r.get('executeAt'), clock)]
+        narrowed = same_clock or narrowed
     if len(narrowed) != 1:
         listing = '；'.join(
-            f"{r.get('payeeName')} {r.get('amount')} 元 于 {r.get('executeAt')}" for r in narrowed) or '无'
+            f"第{i}笔 {r.get('payeeName')} {r.get('amount')} 元 于 {r.get('executeAt')}"
+            for i, r in enumerate(narrowed, 1)) or '无'
         return {'status': 'TARGET_AMBIGUOUS',
-                'details': f'没有找到唯一匹配的预约转账，请说明要取消哪一笔：{listing}。未发起取消。'}
+                'details': f'没有找到唯一匹配的预约转账，请说明要取消哪一笔：{listing}。'
+                           '可补充收款人、金额或执行时间，例如「取消李四 200 元那笔」。未发起取消。'}
     return {'status': 'TARGET_FOUND', 'scheduleCancelTarget': _schedule_view(narrowed[0])}
 
 
