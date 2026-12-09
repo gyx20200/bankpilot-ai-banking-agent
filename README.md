@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/gyx20200/bankpilot-ai-banking-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/gyx20200/bankpilot-ai-banking-agent/actions/workflows/ci.yml)
 
+> 个人作品（2026）。引用或二次开发请保留版权声明与仓库链接；本项目为模拟银行系统，不连接真实银行。
+
 > **银行业务模拟系统 · 比赛项目**。以自然语言调用受约束的银行工具，完成账户查询、收支分析、转账、订阅代扣、AA 收付款与单次定时转账。**所有账户、余额和资金交易均为模拟数据，不连接真实银行或支付网络。**
 
 ## 项目简介
