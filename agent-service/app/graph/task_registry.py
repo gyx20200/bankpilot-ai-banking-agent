@@ -26,6 +26,8 @@ TASK_REGISTRY: dict[str, TaskSpec] = {
     'schedule_transfer': TaskSpec(description='预约未来单次转账，固定收款人金额时间，预约时所有金额均强制OTP；到期银行自动执行',executor_key='schedule_transfer',risk_level='HIGH',required_params=('payee_name','payee_phone','amount','remark','time_expression','execute_at')),
     'create_aa_collection': TaskSpec(description='准备并经发起人确认后发布AA收款请求；不会替接收人付款',executor_key='aa_collection',risk_level='MEDIUM',required_params=('aa_participants','aa_mode','amount','aa_reason')),
     'cancel_subscription': TaskSpec(description='申请取消指定代扣，必须经独立人工审批与银行授权',executor_key='subscription_cancellation',risk_level='MEDIUM',required_params=('target_name',),depends_on=('list_subscriptions',)),
+    'list_schedules': TaskSpec(description='查询本人尚未执行的预约转账列表',executor_key='schedules'),
+    'scheduled_transfer_cancel': TaskSpec(description='取消本人尚未执行的单次预约转账；只能操作PENDING_AUTH或SCHEDULED状态，必须经本人确认',executor_key='schedule_cancel',risk_level='MEDIUM',depends_on=('list_schedules',)),
     'knowledge_search': TaskSpec(description='检索公开金融法规、存款保险、征信渠道及金融消费者保护知识；不查询个人账户',executor_key='knowledge_search',required_params=('query',),risk_level='LOW'),
     'skill_monthly_finance_review': TaskSpec(description='Agent Skill：月度财务体检，需明确年月；只读组合执行月度收支和异常规则查询',executor_key='skill',required_params=('month',)),
     'skill_account_snapshot': TaskSpec(description='Agent Skill：账户概览，同时只读查询本人余额和交易流水',executor_key='skill'),

@@ -356,9 +356,12 @@ def validate_plan(raw: dict, today: date | None = None, message: str | None = No
 
         # Parameters must match the registered task rather than just matching
         # the generic Task model. No account numbers, IDs or executor URLs here.
+        # A schedule cancellation may carry the user's own words used to pick
+        # which bank-owned schedule to cancel; they never name an ID directly.
+        optional = {'time_expression', 'payee_name'} if task.type == 'scheduled_transfer_cancel' else set()
         for name in ("month", "year", "query", "target_name", "payee_name", "payee_phone", "remark", "amount",
                      "aa_participants", "aa_mode", "aa_reason", "execute_at", "time_expression", "product_name", "units", "new_limit"):
-            if name not in spec.required_params and name in task.model_fields_set:
+            if name not in spec.required_params and name not in optional and name in task.model_fields_set:
                 raise PlannerError(f"任务 {task.type} 不接受参数 {name}。")
 
         # D11: 月度财务体检技能参数校验
@@ -724,6 +727,12 @@ async def plan_tasks(message: str, planner_context: PlannerContext | None = None
         "例如用户说‘明天3点’而没有早晚时，不要推测是03:00还是15:00。"
         "模型只理解并规范化时间，最终会由用户核对银行返回的预约时间，再通过OTP进行绑定确认。"
         "所有预约必须经OTP，创建时不扣款。"
+        "取消用户本人尚未执行的单次预约使用 scheduled_transfer_cancel，查询未执行预约使用 list_schedules，"
+        "系统会自动补充 list_schedules 依赖，不要自行添加查询任务。"
+        "scheduled_transfer_cancel 可提供 time_expression 或 payee_name 帮助定位："
+        "time_expression 逐字复制用户对执行日期的描述（如‘明天’‘下午3点’），"
+        "payee_name 仅在用户说明收款人时填写；两者都缺失表示取消本人唯一一笔未执行预约，最终仍由本人确认。"
+        "用户要求取消已经执行完成的转账或说要撤销已完成交易时，不要规划该任务。"
         "收款人可用 payee_name 或 payee_phone，若用户同时给出两者则全部填写供银行交叉验证；"
         "备注仅在用户明确提及时填写 remark，必须从原始指令逐字提取，不得编造。"
         "缺少金额或收款人时省略相应字段，不得猜测。"

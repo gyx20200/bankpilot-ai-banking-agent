@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 from typing import Any
 import logging
+import os
 import re
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -118,7 +119,8 @@ async def health():
     return {"status": "ok", "mode": "llm-day5" if llm_router.enabled() else "rules-day5",
             "bankMode": bank.BANK_MODE, "modelConfigured": llm_router.configured() if llm_router.enabled() else False,
             "modelName": llm_router.model_name(),
-            "checkpointMode": getattr(app.state, "checkpoint_mode", "memory")}
+            "checkpointMode": getattr(app.state, "checkpoint_mode", "memory"),
+            "demoOtpDebug": os.getenv("BANKPILOT_DEMO_OTP_DEBUG_ENABLED", "").strip().lower() in {"1", "true", "yes"}}
 def invalid_calendar_month(message: str) -> int | None:
     """检查月度查询中是否包含明确不合法的月份。"""
 

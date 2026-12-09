@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { notifySessionExpired } from '../session-guard.js'
 
 const props = defineProps({
   token: { type: String, default: '' },
@@ -39,6 +40,10 @@ async function call(path, method = 'GET', payload) {
   })
   const body = await resp.json().catch(() => ({}))
   if (!resp.ok) {
+    if (resp.status === 401) {
+      notifySessionExpired()
+      throw new Error('登录状态已失效，请重新登录。')
+    }
     throw new Error(`银行请求 HTTP ${resp.status}；若结果不明请查询原请求。`)
   }
   return body

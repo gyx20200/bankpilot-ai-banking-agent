@@ -37,6 +37,7 @@ READ_EXECUTORS = {
     'transactions': bank.transactions,
     'payees': bank.payees,
     'subscriptions': bank.subscriptions,
+    'schedules': bank.scheduled_list,
 }
 READ_TASK_TYPES = frozenset(
     task_type

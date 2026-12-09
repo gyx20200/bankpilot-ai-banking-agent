@@ -5,6 +5,7 @@ human approval. OTP stays in runtime context, never in graph state or responses.
 Banking backends independently enforce user ownership, risk controls and idempotency.
 """
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -141,11 +142,14 @@ def _view(thread: str, state: dict, paused: bool = False) -> dict:
             kind = 'transfer'
         elif state.get('cancellationOrder'):
             kind = 'cancel'
+        elif state.get('scheduleCancelTarget'):
+            kind = 'schedule_cancel'
     status = ({'transfer': 'WAITING_TRANSFER_APPROVAL',
                'cancel': 'WAITING_APPROVAL',
                'recipient': 'WAITING_RECIPIENT_SELECTION',
                'aa': 'WAITING_AA_CONFIRMATION',
-               'schedule': 'WAITING_SCHEDULE_AUTH'}.get(kind, 'UNKNOWN')
+               'schedule': 'WAITING_SCHEDULE_AUTH',
+               'schedule_cancel': 'WAITING_SCHEDULE_CANCEL'}.get(kind, 'UNKNOWN')
               if paused else state.get('status', 'UNKNOWN'))
     return {
         'threadId': thread, 'status': status, 'plan': state.get('plan'),
@@ -157,6 +161,7 @@ def _view(thread: str, state: dict, paused: bool = False) -> dict:
         'aaCollection': state.get('aaDraft'),
         'scheduledTransfer': state.get('scheduledDraft'),
         'approvalType': kind,
+        'scheduleCancelTarget': state.get('scheduleCancelTarget'),
         'approvalDecision': (state.get('aaDecision') if state.get('aaDraft')
                              else state.get('scheduledDecision') if state.get('scheduledDraft')
                              else state.get('transferDecision') if state.get('transferOrder')
@@ -177,6 +182,8 @@ def _pending(snapshot) -> str | None:
         return 'transfer'
     if 'wait_for_approval' in nodes:
         return 'cancel'
+    if 'wait_schedule_cancel_confirmation' in nodes:
+        return 'schedule_cancel'
     return None
 
 
@@ -507,7 +514,8 @@ async def request_transfer_otp(body: ThreadBody, authorization: str | None = Hea
         except bank.BankError as exc:
             raise HTTPException(exc.status, str(exc)) from exc
         return {'threadId': body.threadId, 'orderId': order['orderId'],
-                'status': 'OTP_REQUESTED', 'expiresInSeconds': result['expiresInSeconds']}
+                'status': 'OTP_REQUESTED', 'expiresInSeconds': result['expiresInSeconds'],
+                'debugOtp': await _read_demo_otp(str(order['orderId']), authorization)}
 
 
 @router.post('/dynamic/schedule/otp/request')
@@ -530,7 +538,69 @@ async def request_schedule_otp(body: ThreadBody, authorization: str | None = Hea
         except bank.BankError as exc:
             raise HTTPException(exc.status, str(exc)) from exc
         return {'threadId': body.threadId, 'scheduleId': draft['scheduleId'],
-                'expiresInSeconds': res['expiresInSeconds'], 'status': 'OTP_REQUESTED'}
+                'expiresInSeconds': res['expiresInSeconds'], 'status': 'OTP_REQUESTED',
+                'debugOtp': await _read_demo_otp_schedule(str(draft['scheduleId']), authorization)}
+
+
+async def _read_demo_otp(order_id: str, authorization: str | None) -> str | None:
+    """LOCAL DEMO ONLY: surface the fake OTP when the demo debug switch is on."""
+    if not _demo_otp_debug():
+        return None
+    try:
+        return await bank.demo_transfer_otp(order_id, authorization or '')
+    except bank.BankError:
+        return None
+
+
+async def _read_demo_otp_schedule(schedule_id: str, authorization: str | None) -> str | None:
+    if not _demo_otp_debug():
+        return None
+    try:
+        return await bank.demo_scheduled_otp(schedule_id, authorization or '')
+    except bank.BankError:
+        return None
+
+
+def _demo_otp_debug() -> bool:
+    return os.getenv('BANKPILOT_DEMO_OTP_DEBUG_ENABLED', '').strip().lower() in {'1', 'true', 'yes'}
+
+
+@router.post('/dynamic/transfer/otp/demo')
+async def transfer_otp_demo(body: ThreadBody, authorization: str | None = Header(default=None)):
+    """LOCAL DEMO ONLY: re-read the fake OTP for a pending RED transfer."""
+    record = await _owner(body.threadId, authorization)
+    async with _locks[body.threadId]:
+        if record['finished']:
+            raise HTTPException(409, '任务已结束，不得读取演示验证码。')
+        if not _demo_otp_debug():
+            raise HTTPException(404, '演示验证码未启用。')
+        snap = await dynamic_graph.aget_state(_config(body.threadId))
+        if _pending(snap) != 'transfer':
+            raise HTTPException(409, '当前没有等待 OTP 验证的转账。')
+        order = (snap.values or {}).get('transferOrder') or {}
+        otp = await _read_demo_otp(str(order.get('orderId')), authorization)
+        if not otp:
+            raise HTTPException(404, '银行没有返回可用的演示验证码。')
+        return {'threadId': body.threadId, 'orderId': order.get('orderId'), 'otp': otp}
+
+
+@router.post('/dynamic/schedule/otp/demo')
+async def schedule_otp_demo(body: ThreadBody, authorization: str | None = Header(default=None)):
+    """LOCAL DEMO ONLY: re-read the fake OTP for a pending scheduled transfer."""
+    record = await _owner(body.threadId, authorization)
+    async with _locks[body.threadId]:
+        if record['finished']:
+            raise HTTPException(409, '任务已结束，不得读取演示验证码。')
+        if not _demo_otp_debug():
+            raise HTTPException(404, '演示验证码未启用。')
+        snap = await dynamic_graph.aget_state(_config(body.threadId))
+        if _pending(snap) != 'schedule':
+            raise HTTPException(409, '当前没有等待 OTP 的预约申请。')
+        draft = (snap.values or {}).get('scheduledDraft') or {}
+        otp = await _read_demo_otp_schedule(str(draft.get('scheduleId')), authorization)
+        if not otp:
+            raise HTTPException(404, '银行没有返回可用的演示验证码。')
+        return {'threadId': body.threadId, 'scheduleId': draft.get('scheduleId'), 'otp': otp}
 
 
 def _check_scheduled(state: dict, remote: dict) -> None:
@@ -549,6 +619,19 @@ def _check_scheduled(state: dict, remote: dict) -> None:
         raise HTTPException(409, '银行预约信息与待授权内容不一致。')
 
 
+def _check_schedule_cancel(target: dict, remote: dict) -> None:
+    try:
+        valid = (str(remote.get('scheduleId')) == str(target['scheduleId'])
+                 and remote.get('payeeName') == target['payeeName']
+                 and remote.get('accountMasked') == target['accountMasked']
+                 and Decimal(str(remote['amount'])) == Decimal(str(target['amount']))
+                 and remote.get('executeAt') == target['executeAt'])
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        valid = False
+    if not valid:
+        raise HTTPException(409, '银行预约信息与待取消内容不一致，请查询原预约。')
+
+
 @router.post('/dynamic/resume')
 async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(default=None)):
     record = await _owner(body.threadId, authorization)
@@ -564,6 +647,7 @@ async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(
         kind = _pending(snap)
         approved_before = (state.get('aaDecision') if state.get('aaDraft') else
                            state.get('scheduledDecision') if state.get('scheduledDraft') else
+                           state.get('scheduleCancelDecision') if state.get('scheduleCancelTarget') else
                            state.get('transferDecision' if state.get('transferOrder') else 'approvalDecision'))
         if kind:
             if body.approved and kind == 'transfer':
@@ -599,6 +683,14 @@ async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(
                             raise HTTPException(409, '银行未确认专属预授权。')
                     except bank.BankError as exc:
                         raise HTTPException(exc.status, str(exc)) from exc
+            elif kind == 'schedule_cancel':
+                try:
+                    remote = await bank.scheduled_get(state['scheduleCancelTarget']['scheduleId'], authorization)
+                except bank.BankError as exc:
+                    raise HTTPException(exc.status, str(exc)) from exc
+                if remote.get('status') not in ('PENDING_AUTH', 'SCHEDULED'):
+                    raise HTTPException(409, '该预约已不是可取消状态，请查询原预约。')
+                _check_schedule_cancel(state['scheduleCancelTarget'], remote)
             elif kind == 'aa':
                 try:
                     remote = await bank.aa_get(state['aaDraft']['collectionId'], authorization)
