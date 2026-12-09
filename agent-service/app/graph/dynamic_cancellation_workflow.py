@@ -66,6 +66,9 @@ class State(TypedDict, total=False):
     scheduledAuthorizeRequestId: str
     scheduledCancelRequestId: str
     scheduledDecision: bool
+    scheduleCancelTarget: dict | None
+    scheduleCancelRequestId: str
+    scheduleCancelDecision: bool
 
 
 async def plan_node(
@@ -98,7 +101,7 @@ def validate_node(state: State) -> dict:
     if plan['status'] != 'ready':
         return {'status': 'NEEDS_CLARIFICATION',
                 'details': plan.get('clarification') or '请补充任务参数。'}
-    supported = READ_TASK_TYPES | {'cancel_subscription', 'transfer_prepare', 'create_aa_collection', 'schedule_transfer'}
+    supported = READ_TASK_TYPES | {'cancel_subscription', 'transfer_prepare', 'create_aa_collection', 'schedule_transfer', 'scheduled_transfer_cancel'}
     unsupported = [t['type'] for t in plan['tasks'] if t['type'] not in supported]
     if unsupported:
         return {'status': 'NOT_IMPLEMENTED_YET',
@@ -128,7 +131,8 @@ def summarize_reads(state: State) -> dict:
     actual = {t for t, r in state.get('results', {}).items() if r.get('status') == 'SUCCESS'}
     if expected != actual:
         return {'status': 'INCOMPLETE', 'details': '只读查询结果不完整，未创建取消申请。'}
-    if any(t['type'] in ('cancel_subscription', 'transfer_prepare', 'create_aa_collection', 'schedule_transfer')
+    if any(t['type'] in ('cancel_subscription', 'transfer_prepare', 'create_aa_collection',
+                         'schedule_transfer', 'scheduled_transfer_cancel')
            for t in state['plan']['tasks']):
         return {'status': 'READS_COMPLETE'}
     return {'status': 'COMPLETED', 'details': '查询任务全部完成。'}
@@ -139,6 +143,8 @@ def after_reads(state: State):
         return END
     if any(t['type'] == 'cancel_subscription' for t in state['plan']['tasks']):
         return 'match_target'
+    if any(t['type'] == 'scheduled_transfer_cancel' for t in state['plan']['tasks']):
+        return 'resolve_schedule_target'
     if any(t['type'] == 'create_aa_collection' for t in state['plan']['tasks']):
         return 'assign_aa_prepare_request_id'
     return 'resolve_registered_recipient'
@@ -593,6 +599,118 @@ async def schedule_discard_node(state: State, runtime: Runtime[Context]) -> dict
     return {'scheduledDraft': result, 'status': 'REJECTED', 'details': '用户未授权，本次预约已取消。'}
 
 
+# Stage 5: cancel a bank-owned future schedule. No Python timer, no money movement.
+SCHEDULE_CANCELLABLE = frozenset({'PENDING_AUTH', 'SCHEDULED'})
+
+
+def _relative_target_day(text: str, today):
+    from datetime import timedelta
+    if not text:
+        return None
+    if '大后天' in text:
+        return today + timedelta(days=3)
+    if '后天' in text:
+        return today + timedelta(days=2)
+    if '明天' in text or '明日' in text:
+        return today + timedelta(days=1)
+    if '今天' in text or '今日' in text:
+        return today
+    return None
+
+
+def _schedule_view(item: dict) -> dict:
+    return {'scheduleId': str(item.get('scheduleId', '')),
+            'payeeName': item.get('payeeName', ''),
+            'accountMasked': item.get('accountMasked', ''),
+            'amount': str(item.get('amount', '')),
+            'executeAt': item.get('executeAt', ''),
+            'remark': item.get('remark', ''),
+            'status': item.get('status', '')}
+
+
+def resolve_schedule_target(state: State) -> dict:
+    from datetime import datetime
+    from app.graph.schedule_time import CN
+    task = next(t for t in state['plan']['tasks'] if t['type'] == 'scheduled_transfer_cancel')
+    rows = (state.get('results', {}).get('list_schedules') or {}).get('data') or []
+    open_rows = [r for r in rows if str(r.get('status', '')).upper() in SCHEDULE_CANCELLABLE]
+    if not open_rows:
+        return {'status': 'TARGET_NOT_FOUND',
+                'details': '当前没有待授权或待执行的预约转账，未发起取消。'}
+    hint = f"{task.get('time_expression') or ''}{task.get('payee_name') or ''}"
+    day = _relative_target_day(hint, datetime.now(CN).date())
+    narrowed = open_rows
+    if day is not None:
+        same_day = [r for r in narrowed if str(r.get('executeAt', ''))[:10] == day.isoformat()]
+        narrowed = same_day or narrowed
+    payee = (task.get('payee_name') or '').strip()
+    if payee:
+        same_payee = [r for r in narrowed if str(r.get('payeeName', '')).strip() == payee]
+        narrowed = same_payee or narrowed
+    if len(narrowed) != 1:
+        listing = '；'.join(
+            f"{r.get('payeeName')} {r.get('amount')} 元 于 {r.get('executeAt')}" for r in narrowed) or '无'
+        return {'status': 'TARGET_AMBIGUOUS',
+                'details': f'没有找到唯一匹配的预约转账，请说明要取消哪一笔：{listing}。未发起取消。'}
+    return {'status': 'TARGET_FOUND', 'scheduleCancelTarget': _schedule_view(narrowed[0])}
+
+
+def after_schedule_target(state: State):
+    return 'assign_schedule_cancel_request_id' if state['status'] == 'TARGET_FOUND' else END
+
+
+def assign_schedule_cancel_request_id(state: State) -> dict:
+    # Committed at a checkpoint BEFORE the bank cancel call.
+    return {'scheduleCancelRequestId': uuid4().hex}
+
+
+def wait_schedule_cancel_confirmation(state: State) -> dict:
+    target = state['scheduleCancelTarget']
+    decision = interrupt({
+        'kind': 'SCHEDULE_CANCEL',
+        'scheduleId': target['scheduleId'],
+        'payeeName': target['payeeName'],
+        'amount': target['amount'],
+        'executeAt': target['executeAt'],
+        'notice': '请确认取消这笔尚未执行的预约转账；取消后不会扣款，也不会自动重试。',
+    })
+    if type(decision) is not bool:
+        return {'status': 'INVALID_APPROVAL', 'details': '取消预约必须由本人明确确认。'}
+    return {'scheduleCancelDecision': decision,
+            'status': 'SCHEDULE_CANCEL_APPROVED' if decision else 'REJECTED',
+            'details': '' if decision else '用户未确认，该预约保持原状态。'}
+
+
+def after_schedule_cancel_decision(state: State):
+    return 'schedule_cancel_execute' if state['status'] == 'SCHEDULE_CANCEL_APPROVED' else END
+
+
+def _schedule_cancel_matches(target: dict, result: dict) -> bool:
+    from decimal import Decimal
+    try:
+        return (str(result.get('scheduleId')) == target['scheduleId']
+                and result.get('payeeName') == target['payeeName']
+                and result.get('accountMasked') == target['accountMasked']
+                and Decimal(str(result['amount'])) == Decimal(str(target['amount']))
+                and result.get('executeAt') == target['executeAt'])
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return False
+
+
+async def schedule_cancel_execute(state: State, runtime: Runtime[Context]) -> dict:
+    target = state['scheduleCancelTarget']
+    try:
+        result = await bank.scheduled_cancel(target['scheduleId'], state['scheduleCancelRequestId'],
+                                             runtime.context['authorization'])
+    except bank.BankError:
+        result = await bank.scheduled_get(target['scheduleId'], runtime.context['authorization'])
+    if not _schedule_cancel_matches(target, result):
+        raise bank.BankError('银行取消结果与待取消的预约不一致。', 409)
+    if result['status'] != 'CANCELLED':
+        raise bank.BankError('银行未确认预约已取消，请查询原预约状态。', 409)
+    return {'status': 'COMPLETED', 'details': '银行已确认该预约转账取消，不会扣款，也不会自动重试。'}
+
+
 builder = StateGraph(State, context_schema=Context)
 builder.add_node('assign_schedule_prepare_request_id', assign_schedule_prepare_request_id)
 builder.add_node('schedule_prepare', schedule_prepare_node)
@@ -601,6 +719,10 @@ builder.add_node('wait_schedule_confirmation', wait_schedule_confirmation)
 builder.add_node('schedule_authorize', schedule_authorize_node)
 builder.add_node('schedule_verify', schedule_verify_node)
 builder.add_node('schedule_discard', schedule_discard_node)
+builder.add_node('resolve_schedule_target', resolve_schedule_target)
+builder.add_node('assign_schedule_cancel_request_id', assign_schedule_cancel_request_id)
+builder.add_node('wait_schedule_cancel_confirmation', wait_schedule_cancel_confirmation)
+builder.add_node('schedule_cancel_execute', schedule_cancel_execute)
 builder.add_node('assign_aa_prepare_request_id', assign_aa_prepare_request_id)
 builder.add_node('aa_prepare', aa_prepare_node)
 builder.add_node('assign_aa_action_ids', assign_aa_action_ids)
@@ -646,6 +768,12 @@ builder.add_conditional_edges('wait_schedule_confirmation', after_schedule_confi
 builder.add_edge('schedule_authorize', 'schedule_verify')
 builder.add_edge('schedule_verify', END)
 builder.add_edge('schedule_discard', END)
+builder.add_conditional_edges('resolve_schedule_target', after_schedule_target,
+                              ['assign_schedule_cancel_request_id', END])
+builder.add_edge('assign_schedule_cancel_request_id', 'wait_schedule_cancel_confirmation')
+builder.add_conditional_edges('wait_schedule_cancel_confirmation', after_schedule_cancel_decision,
+                              ['schedule_cancel_execute', END])
+builder.add_edge('schedule_cancel_execute', END)
 builder.add_edge('assign_aa_prepare_request_id', 'aa_prepare')
 builder.add_edge('aa_prepare', 'assign_aa_action_ids')
 builder.add_edge('assign_aa_action_ids', 'wait_aa_confirmation')
@@ -655,7 +783,8 @@ builder.add_edge('aa_publish', 'aa_verify_publish')
 builder.add_edge('aa_verify_publish', END)
 builder.add_edge('aa_discard', END)
 builder.add_conditional_edges('summarize_reads', after_reads,
-                              ['match_target', 'resolve_registered_recipient', 'assign_aa_prepare_request_id', END])
+                              ['match_target', 'resolve_registered_recipient', 'assign_aa_prepare_request_id',
+                               'resolve_schedule_target', END])
 builder.add_conditional_edges('resolve_registered_recipient', after_resolve_recipient,
                               ['confirm_recipient', 'wait_for_recipient_selection', END])
 builder.add_conditional_edges('wait_for_recipient_selection', after_recipient_selection,

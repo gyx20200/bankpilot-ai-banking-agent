@@ -14,7 +14,14 @@ public class TransferPrepareController {
 
     public record PrepareRequest(Long payeeId, String amount, String requestId, String remark) { }
     public record OrderView(long orderId, String payeeName, String accountMasked,
-                            BigDecimal amount, String riskLevel, String status, String remark) { }
+                            BigDecimal amount, String riskLevel, String status, String remark,
+                            BigDecimal dailyUsed, BigDecimal dailyLimit) {
+        /** Legacy 7-field shape for callers that do not compute the daily aggregate. */
+        public OrderView(long orderId, String payeeName, String accountMasked,
+                         BigDecimal amount, String riskLevel, String status, String remark) {
+            this(orderId, payeeName, accountMasked, amount, riskLevel, status, remark, null, null);
+        }
+    }
 
     @PostMapping("/prepare")
     @ResponseStatus(HttpStatus.CREATED)

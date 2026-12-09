@@ -710,7 +710,9 @@ async function performDecision({ threadId, kind, approved, otpCode }) {
         ? "WAITING_AA_CONFIRMATION"
         : kind === "schedule"
           ? "WAITING_SCHEDULE_AUTH"
-          : "WAITING_APPROVAL";
+          : kind === "schedule_cancel"
+            ? "WAITING_SCHEDULE_CANCEL"
+            : "WAITING_APPROVAL";
   if (item.data.status !== expected) return;
   if (!token.value.trim()) {
     item.actionError = "请先登录，不能提交审批。";
@@ -730,6 +732,8 @@ async function performDecision({ threadId, kind, approved, otpCode }) {
     if (kind === "aa" && result.status === "COMPLETED")
       aaCenter.value?.refresh();
     if (kind === "schedule" && result.status === "COMPLETED")
+      scheduleCenter.value?.refresh();
+    if (kind === "schedule_cancel" && result.status === "COMPLETED")
       scheduleCenter.value?.refresh();
   } catch (e) {
     item.actionError = `审批请求未完成：${e.message}`;

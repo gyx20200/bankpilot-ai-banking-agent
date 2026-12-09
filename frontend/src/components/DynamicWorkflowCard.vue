@@ -24,6 +24,8 @@ const order = computed(() => props.task.transferOrder || null)
 const cancellation = computed(() => props.task.cancellationOrder || null)
 const aaCollection = computed(() => props.task.aaCollection || null)
 const scheduled = computed(() => props.task.scheduledTransfer || null)
+const scheduleCancel = computed(() => props.task.scheduleCancelTarget || null)
+const isScheduleCancelPending = computed(() => status.value === 'WAITING_SCHEDULE_CANCEL' && Boolean(scheduleCancel.value?.scheduleId))
 const isSchedulePending = computed(() => status.value === 'WAITING_SCHEDULE_AUTH' && scheduled.value?.status === 'PENDING_AUTH')
 const isAaPending = computed(() => status.value === 'WAITING_AA_CONFIRMATION' && aaCollection.value?.status === 'DRAFT')
 const status = computed(() => props.task.status || 'UNKNOWN')
@@ -138,6 +140,7 @@ const states = {
   WAITING_TRANSFER_APPROVAL: '等待转账审批',
   WAITING_APPROVAL: '等待代扣审批',
   WAITING_SCHEDULE_AUTH: '预约强制OTP验证',
+  WAITING_SCHEDULE_CANCEL: '确认取消预约',
   WAITING_RECIPIENT_SELECTION: '请选择收款人',
   WAITING_AA_CONFIRMATION: '确认AA收款请求',
   RECIPIENT_INVALID_SELECTION: '收款人选择无效',
@@ -246,9 +249,9 @@ function reject(kind) {
   <div class="workflow-results" :class="{ 'has-multiple-reads': readCount >= 2 }" aria-label="银行业务处理结果">
     <div class="result-status-row">
       <span class="result-status-icon"
-            :class="{ 'is-done': status === 'COMPLETED', 'is-waiting': isTransferPending || isCancellationPending || choosingRecipient || isAaPending || isSchedulePending }"
+            :class="{ 'is-done': status === 'COMPLETED', 'is-waiting': isTransferPending || isCancellationPending || choosingRecipient || isAaPending || isSchedulePending || isScheduleCancelPending }"
             aria-hidden="true">{{
-          status === 'COMPLETED' ? '✓' : (isTransferPending || isCancellationPending || choosingRecipient || isAaPending || isSchedulePending ? '·' : 'i')
+          status === 'COMPLETED' ? '✓' : (isTransferPending || isCancellationPending || choosingRecipient || isAaPending || isSchedulePending || isScheduleCancelPending ? '·' : 'i')
         }}</span>
       <span class="result-status-text">{{ states[status] || '处理结果' }}</span>
       <span v-if="planTasks.length > 1" class="result-multi">{{ planTasks.length }} 项任务</span>
@@ -440,6 +443,29 @@ function reject(kind) {
       </div>
     </div>
 
+    <div v-if="isScheduleCancelPending" class="approval-card approval-schedule" aria-label="预约取消确认">
+      <div class="approval-heading"><span class="approval-mark">!</span>
+        <div><strong>确认取消这笔预约转账</strong>
+          <p>取消后不会扣款，也不会自动重试；已经执行的转账不能在这里撤销。</p></div>
+      </div>
+      <div class="detail-grid" style="margin-top:12px">
+        <div><span>收款人</span><strong>{{ scheduleCancel.payeeName }}</strong></div>
+        <div><span>银行收款账户</span><strong>{{ scheduleCancel.accountMasked }}</strong></div>
+        <div><span>金额</span><strong>{{ money(scheduleCancel.amount) }}</strong></div>
+        <div><span>预定执行时间</span><strong>{{ scheduleCancel.executeAt?.replace('T', ' ') }}</strong></div>
+        <div><span>当前状态</span><strong>{{ scheduleCancel.status }}</strong></div>
+      </div>
+      <label class="approval-check"><input v-model="confirmed" type="checkbox" :disabled="busy || locked"/><span>我已核对这笔预约的收款人、金额和执行时间，明确同意取消。</span></label>
+      <div class="approval-actions">
+        <button type="button" class="approval-primary" :disabled="busy || locked || !confirmed"
+                @click="approve('schedule_cancel')">确认取消预约
+        </button>
+        <button type="button" class="approval-secondary" :disabled="busy || locked" @click="reject('schedule_cancel')">
+          暂不取消
+        </button>
+      </div>
+    </div>
+
     <div v-if="aaCollection" class="result-card" aria-label="AA收款申请">
       <div class="result-title"><span class="result-glyph blue" aria-hidden="true">◎</span>
         <div><strong>AA 收款明细</strong><small>{{ aaCollection.reason || 'AA 费用分摊' }}</small></div>
@@ -504,7 +530,7 @@ function reject(kind) {
     </div>
 
     <div
-        v-if="task.details && !['COMPLETED', 'WAITING_TRANSFER_APPROVAL', 'WAITING_APPROVAL', 'WAITING_RECIPIENT_SELECTION', 'WAITING_AA_CONFIRMATION', 'WAITING_SCHEDULE_AUTH'].includes(status)"
+        v-if="task.details && !['COMPLETED', 'WAITING_TRANSFER_APPROVAL', 'WAITING_APPROVAL', 'WAITING_RECIPIENT_SELECTION', 'WAITING_AA_CONFIRMATION', 'WAITING_SCHEDULE_AUTH', 'WAITING_SCHEDULE_CANCEL'].includes(status)"
         class="result-detail-note">{{ task.details }}
     </div>
     <div v-if="localError || actionError" class="result-error" role="alert">{{ localError || actionError }}</div>
@@ -512,7 +538,7 @@ function reject(kind) {
       银行状态暂时无法确认，已锁定审批操作。请先核实原订单，避免重复提交。
     </div>
     <div
-        v-if="task.threadId && (locked || isTransferPending || isCancellationPending || isAaPending || isSchedulePending || status === 'NOT_CONFIRMED')"
+        v-if="task.threadId && (locked || isTransferPending || isCancellationPending || isAaPending || isSchedulePending || isScheduleCancelPending || status === 'NOT_CONFIRMED')"
         class="approval-actions">
       <button type="button" class="approval-secondary" :disabled="busy" @click="emit('refresh', task.threadId)">
         刷新原任务状态

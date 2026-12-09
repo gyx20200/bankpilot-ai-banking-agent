@@ -56,8 +56,16 @@ public class TransferPrepareService {
             if (e.payeeId() != req.payeeId() || e.amount().compareTo(amount) != 0 || !e.remark().equals(remark)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "requestId already used with different parameters");
             }
+            LocalDate previousDay = LocalDate.now(BUSINESS_ZONE);
+            BigDecimal previousUsed = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(amount),0) FROM transfer_orders "
+                    + "WHERE user_id=? AND created_at>=? AND created_at<? "
+                    + "AND status IN ('PENDING_APPROVAL','AUTHORIZED','EXECUTING','SUCCESS','UNKNOWN')",
+                BigDecimal.class, userId,
+                Timestamp.valueOf(previousDay.atStartOfDay()),
+                Timestamp.valueOf(previousDay.plusDays(1).atStartOfDay()));
             return new TransferPrepareController.OrderView(e.id(), e.name(), e.accountMasked(),
-                e.amount(), e.riskLevel(), e.status(), e.remark());
+                e.amount(), e.riskLevel(), e.status(), e.remark(), previousUsed, LIMIT);
         }
 
         var senders = jdbc.query("""
@@ -118,7 +126,7 @@ public class TransferPrepareService {
         jdbc.update("INSERT INTO audit_events(user_id,order_id,action,result,created_at) VALUES (?,?,?,?,?)",
             userId, key.getKey().longValue(), "TRANSFER_PREPARE", "PENDING_APPROVAL", Timestamp.valueOf(now));
         return new TransferPrepareController.OrderView(key.getKey().longValue(), payee.name(), payee.accountMasked(),
-            amount, risk, "PENDING_APPROVAL", remark);
+            amount, risk, "PENDING_APPROVAL", remark, used == null ? BigDecimal.ZERO : used, LIMIT);
     }
 
     private record Existing(long id, long payeeId, BigDecimal amount, String remark,

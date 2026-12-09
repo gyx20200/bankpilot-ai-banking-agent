@@ -142,11 +142,14 @@ def _view(thread: str, state: dict, paused: bool = False) -> dict:
             kind = 'transfer'
         elif state.get('cancellationOrder'):
             kind = 'cancel'
+        elif state.get('scheduleCancelTarget'):
+            kind = 'schedule_cancel'
     status = ({'transfer': 'WAITING_TRANSFER_APPROVAL',
                'cancel': 'WAITING_APPROVAL',
                'recipient': 'WAITING_RECIPIENT_SELECTION',
                'aa': 'WAITING_AA_CONFIRMATION',
-               'schedule': 'WAITING_SCHEDULE_AUTH'}.get(kind, 'UNKNOWN')
+               'schedule': 'WAITING_SCHEDULE_AUTH',
+               'schedule_cancel': 'WAITING_SCHEDULE_CANCEL'}.get(kind, 'UNKNOWN')
               if paused else state.get('status', 'UNKNOWN'))
     return {
         'threadId': thread, 'status': status, 'plan': state.get('plan'),
@@ -158,6 +161,7 @@ def _view(thread: str, state: dict, paused: bool = False) -> dict:
         'aaCollection': state.get('aaDraft'),
         'scheduledTransfer': state.get('scheduledDraft'),
         'approvalType': kind,
+        'scheduleCancelTarget': state.get('scheduleCancelTarget'),
         'approvalDecision': (state.get('aaDecision') if state.get('aaDraft')
                              else state.get('scheduledDecision') if state.get('scheduledDraft')
                              else state.get('transferDecision') if state.get('transferOrder')
@@ -178,6 +182,8 @@ def _pending(snapshot) -> str | None:
         return 'transfer'
     if 'wait_for_approval' in nodes:
         return 'cancel'
+    if 'wait_schedule_cancel_confirmation' in nodes:
+        return 'schedule_cancel'
     return None
 
 
@@ -613,6 +619,19 @@ def _check_scheduled(state: dict, remote: dict) -> None:
         raise HTTPException(409, '银行预约信息与待授权内容不一致。')
 
 
+def _check_schedule_cancel(target: dict, remote: dict) -> None:
+    try:
+        valid = (str(remote.get('scheduleId')) == str(target['scheduleId'])
+                 and remote.get('payeeName') == target['payeeName']
+                 and remote.get('accountMasked') == target['accountMasked']
+                 and Decimal(str(remote['amount'])) == Decimal(str(target['amount']))
+                 and remote.get('executeAt') == target['executeAt'])
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        valid = False
+    if not valid:
+        raise HTTPException(409, '银行预约信息与待取消内容不一致，请查询原预约。')
+
+
 @router.post('/dynamic/resume')
 async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(default=None)):
     record = await _owner(body.threadId, authorization)
@@ -628,6 +647,7 @@ async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(
         kind = _pending(snap)
         approved_before = (state.get('aaDecision') if state.get('aaDraft') else
                            state.get('scheduledDecision') if state.get('scheduledDraft') else
+                           state.get('scheduleCancelDecision') if state.get('scheduleCancelTarget') else
                            state.get('transferDecision' if state.get('transferOrder') else 'approvalDecision'))
         if kind:
             if body.approved and kind == 'transfer':
@@ -663,6 +683,14 @@ async def dynamic_resume(body: DecisionBody, authorization: str | None = Header(
                             raise HTTPException(409, '银行未确认专属预授权。')
                     except bank.BankError as exc:
                         raise HTTPException(exc.status, str(exc)) from exc
+            elif kind == 'schedule_cancel':
+                try:
+                    remote = await bank.scheduled_get(state['scheduleCancelTarget']['scheduleId'], authorization)
+                except bank.BankError as exc:
+                    raise HTTPException(exc.status, str(exc)) from exc
+                if remote.get('status') not in ('PENDING_AUTH', 'SCHEDULED'):
+                    raise HTTPException(409, '该预约已不是可取消状态，请查询原预约。')
+                _check_schedule_cancel(state['scheduleCancelTarget'], remote)
             elif kind == 'aa':
                 try:
                     remote = await bank.aa_get(state['aaDraft']['collectionId'], authorization)
