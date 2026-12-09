@@ -7,6 +7,7 @@ const prompt = ref('比较现有模拟理财产品')
 const status = ref(''), error = ref(''), report = ref(null), loading = ref(false)
 const scores = ref({ lossTolerance: 1, horizon: 1, experience: 1 })
 const risk = ref(null)
+const editing = ref(false)
 const showAllOrders = ref(false)
 const visibleOrders = computed(() => showAllOrders.value ? orders.value : orders.value.slice(0, 5))
 const pendingRequestId = ref('')
@@ -40,8 +41,16 @@ async function refresh() {
 }
 async function assess() {
   loading.value = true; error.value = ''
-  try { risk.value = await api('/profile/assess', 'POST', scores.value) }
+  try {
+    risk.value = await api('/profile/assess', 'POST', scores.value)
+    editing.value = false
+  }
   catch (e) { error.value = e.message } finally { loading.value = false }
+}
+function startReassessment() {
+  if (risk.value) scores.value = { lossTolerance: 3, horizon: 3, experience: 3 }
+  editing.value = true
+  status.value = ''; report.value = null
 }
 async function start() {
   if (loading.value) return
@@ -110,6 +119,7 @@ function actionLabel(value) {
         <p>固定演示净值，不产生真实收益或金融产品交易；申购、赎回均须本人确认。</p>
       </div>
       <div class="service-toolbar-actions">
+        <button v-if="risk && !editing" class="service-button" type="button" :disabled="loading" @click="startReassessment">重新测评</button>
         <button class="service-button" type="button" :disabled="loading || !token" @click="refresh">{{ loading ? '正在刷新…' : '刷新理财数据' }}</button>
       </div>
     </div>
@@ -131,10 +141,11 @@ function actionLabel(value) {
         <span class="service-stat-note">仅用于产品与流程演示</span>
       </article>
     </div>
-    <section v-if="!risk" class="service-panel">
+    <section v-if="!risk || editing" class="service-panel">
       <div class="service-panel-heading">
-        <div class="service-panel-heading-copy"><h4>模拟适当性测评</h4><p>请根据自己的风险承受能力选择，测评结果仅用于模拟产品适配。</p></div>
-        <span class="service-status is-warning">待完成</span>
+        <div class="service-panel-heading-copy"><h4>{{ risk ? '重新进行模拟适当性测评' : '模拟适当性测评' }}</h4>
+          <p>风险等级由测评结果决定（三项取最低值）；三项都选最高（高 / 长期 / 高级）才会评为 R3。</p></div>
+        <span class="service-status is-warning">{{ risk ? '重新测评' : '待完成' }}</span>
       </div>
       <div class="service-field-grid">
         <label class="service-field">亏损承受程度

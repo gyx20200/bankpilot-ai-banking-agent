@@ -96,6 +96,13 @@ async def order(order_id: int,authorization: str | None = Header(default=None)):
 async def start(body: StartBody, authorization: str | None = Header(default=None)):
     uid=await owner(authorization)
     try:
+        # Suitability is the outcome of the questionnaire; the assistant must not
+        # pretend it can be edited as a free-text attribute.
+        if any(word in body.message for word in ('风险等级', '风险测评', '适当性', '测评')) and any(
+                word in body.message for word in ('修改', '调整', '提升', '提高', '改成', '设为', '重新', '更换')):
+            return {'status':'NEEDS_CLARIFICATION',
+                    'details':'模拟风险等级由测评结果决定，不能直接指定：请在理财中心的「模拟适当性测评」里重新作答，'
+                              '三项都选最高（高 / 长期 / 高级）才会评为 R3，改选后即可申购成长模拟理财。'}
         plan=await plan_tasks(body.message)
         if plan.status!='ready':
             return {'status':'NEEDS_CLARIFICATION','details':plan.clarification or '请明确产品和份额。'}
@@ -118,9 +125,13 @@ async def start(body: StartBody, authorization: str | None = Header(default=None
                 own=int(prof.get('riskLevel') or 0)
                 need=int(names[0].get('riskLevel') or 0)
                 if own<need:
+                    affordable = '、'.join(f"R{p['riskLevel']} {p['name']}"
+                                           for p in sorted(products, key=lambda p: p.get('riskLevel') or 0)
+                                           if int(p.get('riskLevel') or 0) <= own and p.get('active')) or '暂无'
                     return {'status':'NEEDS_CLARIFICATION',
                             'details':f"你的模拟风险等级是 R{own}，「{names[0]['name']}」是 R{need}，不满足适当性要求；"
-                                      f"请改选风险等级不高于 R{own} 的产品，或先在理财中心重新完成风险测评。"}
+                                      f"当前可申购：{affordable}。如需 R{need}，请到理财中心「重新测评」，"
+                                      f"三项都选最高（高 / 长期 / 高级）即可评为 R3。"}
         thread=uuid4().hex
         state=await graph.ainvoke({'task':task,'requestId':body.requestId},
                   config={'configurable':{'thread_id':thread}},
