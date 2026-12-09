@@ -5,6 +5,7 @@ human approval. OTP stays in runtime context, never in graph state or responses.
 Banking backends independently enforce user ownership, risk controls and idempotency.
 """
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -507,7 +508,8 @@ async def request_transfer_otp(body: ThreadBody, authorization: str | None = Hea
         except bank.BankError as exc:
             raise HTTPException(exc.status, str(exc)) from exc
         return {'threadId': body.threadId, 'orderId': order['orderId'],
-                'status': 'OTP_REQUESTED', 'expiresInSeconds': result['expiresInSeconds']}
+                'status': 'OTP_REQUESTED', 'expiresInSeconds': result['expiresInSeconds'],
+                'debugOtp': await _read_demo_otp(str(order['orderId']), authorization)}
 
 
 @router.post('/dynamic/schedule/otp/request')
@@ -530,7 +532,69 @@ async def request_schedule_otp(body: ThreadBody, authorization: str | None = Hea
         except bank.BankError as exc:
             raise HTTPException(exc.status, str(exc)) from exc
         return {'threadId': body.threadId, 'scheduleId': draft['scheduleId'],
-                'expiresInSeconds': res['expiresInSeconds'], 'status': 'OTP_REQUESTED'}
+                'expiresInSeconds': res['expiresInSeconds'], 'status': 'OTP_REQUESTED',
+                'debugOtp': await _read_demo_otp_schedule(str(draft['scheduleId']), authorization)}
+
+
+async def _read_demo_otp(order_id: str, authorization: str | None) -> str | None:
+    """LOCAL DEMO ONLY: surface the fake OTP when the demo debug switch is on."""
+    if not _demo_otp_debug():
+        return None
+    try:
+        return await bank.demo_transfer_otp(order_id, authorization or '')
+    except bank.BankError:
+        return None
+
+
+async def _read_demo_otp_schedule(schedule_id: str, authorization: str | None) -> str | None:
+    if not _demo_otp_debug():
+        return None
+    try:
+        return await bank.demo_scheduled_otp(schedule_id, authorization or '')
+    except bank.BankError:
+        return None
+
+
+def _demo_otp_debug() -> bool:
+    return os.getenv('BANKPILOT_DEMO_OTP_DEBUG_ENABLED', '').strip().lower() in {'1', 'true', 'yes'}
+
+
+@router.post('/dynamic/transfer/otp/demo')
+async def transfer_otp_demo(body: ThreadBody, authorization: str | None = Header(default=None)):
+    """LOCAL DEMO ONLY: re-read the fake OTP for a pending RED transfer."""
+    record = await _owner(body.threadId, authorization)
+    async with _locks[body.threadId]:
+        if record['finished']:
+            raise HTTPException(409, '任务已结束，不得读取演示验证码。')
+        if not _demo_otp_debug():
+            raise HTTPException(404, '演示验证码未启用。')
+        snap = await dynamic_graph.aget_state(_config(body.threadId))
+        if _pending(snap) != 'transfer':
+            raise HTTPException(409, '当前没有等待 OTP 验证的转账。')
+        order = (snap.values or {}).get('transferOrder') or {}
+        otp = await _read_demo_otp(str(order.get('orderId')), authorization)
+        if not otp:
+            raise HTTPException(404, '银行没有返回可用的演示验证码。')
+        return {'threadId': body.threadId, 'orderId': order.get('orderId'), 'otp': otp}
+
+
+@router.post('/dynamic/schedule/otp/demo')
+async def schedule_otp_demo(body: ThreadBody, authorization: str | None = Header(default=None)):
+    """LOCAL DEMO ONLY: re-read the fake OTP for a pending scheduled transfer."""
+    record = await _owner(body.threadId, authorization)
+    async with _locks[body.threadId]:
+        if record['finished']:
+            raise HTTPException(409, '任务已结束，不得读取演示验证码。')
+        if not _demo_otp_debug():
+            raise HTTPException(404, '演示验证码未启用。')
+        snap = await dynamic_graph.aget_state(_config(body.threadId))
+        if _pending(snap) != 'schedule':
+            raise HTTPException(409, '当前没有等待 OTP 的预约申请。')
+        draft = (snap.values or {}).get('scheduledDraft') or {}
+        otp = await _read_demo_otp_schedule(str(draft.get('scheduleId')), authorization)
+        if not otp:
+            raise HTTPException(404, '银行没有返回可用的演示验证码。')
+        return {'threadId': body.threadId, 'scheduleId': draft.get('scheduleId'), 'otp': otp}
 
 
 def _check_scheduled(state: dict, remote: dict) -> None:

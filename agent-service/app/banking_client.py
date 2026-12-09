@@ -336,6 +336,31 @@ async def request_transfer_otp(order_id: str, bearer: str):
     return result
 
 
+async def demo_transfer_otp(order_id: str, bearer: str) -> str:
+    """LOCAL DEMO ONLY: read the fake OTP back from Java so the Docker demo is usable.
+
+    Java only serves this while ``bankpilot.demo.otp.debug-enabled`` is on and the
+    caller comes from loopback or a private network address.
+    """
+    if not bearer:
+        raise BankError('请先登录。', 401)
+    data = await _request('GET', f'{TRANSFER_URL}/{_oid(order_id)}/demo-otp', bearer)
+    code = data.get('otp') if isinstance(data, dict) else None
+    if not isinstance(code, str) or not re.fullmatch(r'\d{6}', code):
+        raise BankError('银行没有返回可用的演示验证码。')
+    return code
+
+
+async def demo_scheduled_otp(schedule_id: str, bearer: str) -> str:
+    if not bearer:
+        raise BankError('请先登录。', 401)
+    data = await _request('GET', f'{SCHEDULE_URL}/{_oid(schedule_id)}/demo-otp', bearer)
+    code = data.get('otp') if isinstance(data, dict) else None
+    if not isinstance(code, str) or not re.fullmatch(r'\d{6}', code):
+        raise BankError('银行没有返回可用的演示验证码。')
+    return code
+
+
 # Day 6: Three-stage subscription cancellation client.
 # These routes must match the Java/Mock API contract exactly.
 CANCELLATION_URL = os.getenv(

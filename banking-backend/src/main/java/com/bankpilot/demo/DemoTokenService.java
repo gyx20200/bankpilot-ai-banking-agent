@@ -13,10 +13,10 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 
-/** LOCAL DEMO ONLY: random opaque tokens, hashed server-side, expire in 30 min. */
+/** LOCAL DEMO ONLY: random opaque tokens, hashed server-side, expire after a configurable TTL. */
 @Service
 public class DemoTokenService {
-    private static final Duration TTL = Duration.ofMinutes(30);
+    private final Duration ttl;
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
     private final Clock clock = Clock.systemUTC();
@@ -24,12 +24,18 @@ public class DemoTokenService {
     record Session(BankPrincipal principal, Instant expiresAt) { }
     public record IssuedToken(String token, long expiresInSeconds) { }
 
+    public DemoTokenService(
+            @org.springframework.beans.factory.annotation.Value("${bankpilot.demo.token.ttl-minutes:30}")
+            long ttlMinutes) {
+        this.ttl = Duration.ofMinutes(Math.max(1, ttlMinutes));
+    }
+
     public IssuedToken issue(BankPrincipal principal) {
         byte[] raw = new byte[32];
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        sessions.put(hash(token), new Session(principal, clock.instant().plus(TTL)));
-        return new IssuedToken(token, TTL.getSeconds());
+        sessions.put(hash(token), new Session(principal, clock.instant().plus(ttl)));
+        return new IssuedToken(token, ttl.getSeconds());
     }
 
     public Optional<BankPrincipal> resolve(String authorization) {

@@ -12,6 +12,7 @@ const props = defineProps({
   locked: {type: Boolean, default: false},
   actionError: {type: String, default: ''},
   otpNotice: {type: String, default: ''},
+  otpDemoCode: {type: String, default: ''},
 })
 const emit = defineEmits(['decision', 'otpRequest', 'refresh', 'recover', 'recipientSelect', 'recipientCancel'])
 const confirmed = ref(false)
@@ -160,6 +161,12 @@ watch([status, () => order.value?.orderId, () => cancellation.value?.orderId], (
 })
 watch(() => props.otpNotice, value => {
   if (value) otpRequested.value = true
+})
+// Local demo only: App.vue forwards the fake OTP so the walkthrough does not stall.
+watch(() => props.otpDemoCode, value => {
+  if (!value) return
+  otp.value = value
+  otpRequested.value = true
 })
 
 function money(value) {
@@ -362,7 +369,9 @@ function reject(kind) {
            aria-label="转账人工审批">
         <div class="approval-heading"><span class="approval-mark" aria-hidden="true">!</span>
           <div><strong>{{ riskRed ? '高风险转账 · 需完成安全验证' : '请核对并确认本笔转账' }}</strong>
-            <p>{{ riskRed ? '本笔交易须完成 OTP 验证后才能提交。' : '本笔交易需要由你明确确认后执行。' }}</p></div>
+            <p>{{ riskRed
+              ? '红色风险按「当日累计转账金额」判定：本次金额加上今天已发起（含待审批）的转账超过 ¥1,000 即为红色，因此单笔 100 元也可能需要 OTP。'
+              : '本笔交易需要由你明确确认后执行。' }}</p></div>
         </div>
         <div v-if="riskRed" class="otp-area">
           <div class="otp-head">

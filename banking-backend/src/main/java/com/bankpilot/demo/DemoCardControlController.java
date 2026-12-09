@@ -38,9 +38,8 @@ public class DemoCardControlController {
     }
     @GetMapping("/{cardId}/requests/{id}/demo-otp")
     public DemoOtp debug(@PathVariable long cardId,@PathVariable long id,HttpServletRequest req) {
-        String ip=req.getRemoteAddr();
-        if(!"127.0.0.1".equals(ip) && !"0:0:0:0:0:0:0:1".equals(ip) && !"::1".equals(ip))
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Debug delivery is localhost-only");
+        if(!DemoPeer.allowed(req))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Debug delivery is disabled");
         String code=service.debugOtp(AuthenticatedUser.id(),cardId,id);
         return new DemoOtp(code,"DEMO_ONLY: code retrieved from same browser is not genuine second-factor authentication");
     }

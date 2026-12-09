@@ -121,8 +121,7 @@ public class Day7ScheduledService {
         return Map.of("scheduleId",Long.toString(id),"status","OTP_ISSUED","expiresInSeconds",120);
     }
     public Map<String,String> debugOtp(long user,long id,jakarta.servlet.http.HttpServletRequest request){
-        if(!otpDebug || !("127.0.0.1".equals(request.getRemoteAddr()) ||
-           "::1".equals(request.getRemoteAddr()) || "0:0:0:0:0:0:0:1".equals(request.getRemoteAddr())))
+        if(!otpDebug || !DemoPeer.allowed(request))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Local demo OTP disabled");
         get(user,id);
         return Map.of("otp",otpVault.getDebugCode(-id,user),"warning","LOCAL_DEMO_ONLY_NOT_REAL_MFA");

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { notifySessionExpired } from '../session-guard.js'
 
 const props = defineProps({ token: { type: String, default: '' } })
 const base = '/api/agent/life'
@@ -19,6 +20,12 @@ async function call(path, method = 'GET', body) {
   })
   const result = await response.json().catch(() => ({}))
   if (!response.ok) {
+      if (response.status === 401) {
+        notifySessionExpired()
+        const expired = new Error('登录状态已失效，请重新登录。')
+        expired.status = 401
+        throw expired
+      }
       const err = new Error(
         `Java 银行接口返回 HTTP ${response.status}。请刷新原事件/预留，避免重复创建。`
       )

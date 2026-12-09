@@ -824,7 +824,15 @@ async function requestOtp(threadId) {
         ? "/api/agent/workflows/dynamic/schedule/otp/request"
         : "/api/agent/workflows/dynamic/transfer/otp/request";
     const result = await req(otpPath, "POST", { threadId }, 30000);
-    item.otpNotice = `验证码申请已受理，时效 ${result.expiresInSeconds ?? 120} 秒。请使用银行演示验证渠道提供的验证码。`;
+    const seconds = result.expiresInSeconds ?? 120;
+    if (result.debugOtp) {
+      // Local demo only: Java echoes the fake OTP; the card prefills it for the walkthrough.
+      item.otpDemo = String(result.debugOtp);
+      item.otpNotice = `演示验证码 ${result.debugOtp}，时效 ${seconds} 秒，已自动填入。仅本地演示环境可用。`;
+    } else {
+      item.otpDemo = "";
+      item.otpNotice = `验证码申请已受理，时效 ${seconds} 秒。请在银行的独立验证渠道查看验证码。`;
+    }
   } catch (e) {
     item.actionError = `申请验证码失败：${e.message}`;
   } finally {
@@ -865,8 +873,19 @@ function restartVerifiedLocalChat() {
 onMounted(() => {
   checkHealth();
   window.addEventListener("keydown", onGlobalKeydown);
+  window.addEventListener("bankpilot:session-expired", onSessionExpired);
 });
-onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
+onUnmounted(() => {
+  window.removeEventListener("keydown", onGlobalKeydown);
+  window.removeEventListener("bankpilot:session-expired", onSessionExpired);
+});
+
+// Panels that bypass req() (cards, investments, life events) report 401 through a DOM
+// event so an expired demo token returns the user to the Java-verified login screen.
+function onSessionExpired() {
+  if (!token.value.trim()) return;
+  resetSession("登录状态已失效，请重新登录。");
+}
 </script>
 
 <template>
@@ -1142,6 +1161,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKeydown));
                   :locked="Boolean(m.uncertain)"
                   :action-error="m.actionError || ''"
                   :otp-notice="m.otpNotice || ''"
+                  :otp-demo-code="m.otpDemo || ''"
                   @recipient-select="selectRecipient"
                   @recipient-cancel="cancelRecipient"
                   @decision="performDecision"

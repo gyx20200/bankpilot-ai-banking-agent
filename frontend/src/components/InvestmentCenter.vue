@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { notifySessionExpired } from '../session-guard.js'
 const props = defineProps({ token: { type: String, default: '' } })
 const products = ref([]), portfolio = ref([]), orders = ref([])
 const prompt = ref('比较现有模拟理财产品')
@@ -19,7 +20,13 @@ async function api(path, method = 'GET', body) {
     body: body === undefined ? undefined : JSON.stringify(body)
   })
   const value = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(`银行请求失败 (${res.status})；请查询原订单，不要重复提交。`)
+  if (!res.ok) {
+    if (res.status === 401) {
+      notifySessionExpired()
+      throw new Error('登录状态已失效，请重新登录。')
+    }
+    throw new Error(`银行请求失败 (${res.status})；请查询原订单，不要重复提交。`)
+  }
   return value
 }
 async function refresh() {

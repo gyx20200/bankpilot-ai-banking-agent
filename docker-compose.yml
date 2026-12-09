@@ -47,6 +47,8 @@ services:
       TZ: Asia/Shanghai
       # 演示默认打开 OTP 调试回显，方便在页面里直接看到验证码；真实环境必须关闭
       BANKPILOT_DEMO_OTP_DEBUG_ENABLED: ${BANKPILOT_DEMO_OTP_DEBUG_ENABLED:-true}
+      # 演示登录态默认 8 小时，避免演示中途 401；真实环境请改回 30。
+      BANKPILOT_DEMO_TOKEN_TTL_MINUTES: ${BANKPILOT_DEMO_TOKEN_TTL_MINUTES:-480}
       BANKPILOT_DAY7_JOBS_ENABLED: ${BANKPILOT_DAY7_JOBS_ENABLED:-true}
       BANKPILOT_DAY7_INITIAL_BALANCE: ${BANKPILOT_DAY7_INITIAL_BALANCE:-10000.00}
       # 预置演示账号：把 Day6 内置的「张小明 / 李四」绑定成可登录账号（仅本地演示）。
@@ -75,6 +77,8 @@ services:
       MODEL_BASE_URL: ${MODEL_BASE_URL:-https://api.deepseek.com}
       MODEL_NAME: ${MODEL_NAME:-deepseek-chat}
       BANKPILOT_AGENT_INTERNAL_KEY: ${BANKPILOT_AGENT_INTERNAL_KEY:-bankpilot-demo-internal-key-change-me-0123456789}
+      # 演示模式：把 Java 生成的假 OTP 回显到前端，供一键演示；真实环境必须置 false。
+      BANKPILOT_DEMO_OTP_DEBUG_ENABLED: ${BANKPILOT_DEMO_OTP_DEBUG_ENABLED:-true}
       BANKPILOT_CHECKPOINT_MODE: ${BANKPILOT_CHECKPOINT_MODE:-memory}
       # 银行 API：全部指向 compose 内的 Java 服务（容器内不能用 127.0.0.1）
       BANK_API_MODE: java

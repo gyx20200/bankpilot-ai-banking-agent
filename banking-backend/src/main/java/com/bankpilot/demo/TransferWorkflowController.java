@@ -62,8 +62,7 @@ public class TransferWorkflowController {
      */
     @GetMapping("/{orderId}/demo-otp")
     public Map<String,String> demoOtp(@PathVariable long orderId, HttpServletRequest request) {
-        if (!debugOtpEnabled || !("127.0.0.1".equals(request.getRemoteAddr()) ||
-                "0:0:0:0:0:0:0:1".equals(request.getRemoteAddr()) || "::1".equals(request.getRemoteAddr()))) {
+        if (!debugOtpEnabled || !DemoPeer.allowed(request)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Demo OTP endpoint disabled");
         }
         long userId=AuthenticatedUser.id();
