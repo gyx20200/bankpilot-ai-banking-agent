@@ -40,9 +40,18 @@ docker compose up -d --build
 
 `docker compose` 会自动完成：MySQL 建库并导入 `database/` 全量演示数据 → Spring Boot 连接数据库 → FastAPI Agent → Vue 构建并由 nginx 托管，`/api/agent` 由 nginx 反代到 Agent 容器。
 
+**预置演示账号**（首次启动自动创建，之后登录即可，不必再注册）：
+
+| 用户名 | 密码 | 姓名 | 初始余额 | 用途 |
+| --- | --- | --- | --- | --- |
+| `xiaoming` | `Demo@123456` | 张小明 | ¥12,580.50 | 主演示账号 |
+| `lisi` | `Demo@123456` | 李四 | ¥5,000.00 | 作为转账/AA 的收款人 |
+
+账号存在 MySQL 数据卷里，`docker compose restart`、`up -d --build`、`down`（不带 `-v`）都不会丢；只有 `docker compose down -v` 才会清空并按上表重建。生产环境请通过 `.env` 覆盖 `BANKPILOT_DAY7_LEGACY_XIAOMING_PASSWORD` 等变量。
+
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| 前端 | <http://127.0.0.1:5173> | 注册/登录、聊天、任务中心 |
+| 前端 | <http://127.0.0.1:5173> | 登录/注册、聊天、任务中心 |
 | Agent API 文档 | <http://127.0.0.1:8000/docs> | FastAPI OpenAPI |
 | MySQL / Java | 仅容器内网 | 不占用宿主机 3306/8080，避免和本地开发冲突 |
 
