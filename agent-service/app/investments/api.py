@@ -113,6 +113,14 @@ async def start(body: StartBody, authorization: str | None = Header(default=None
             task['units']=str(task['units'])
             if Decimal(task['units'])<=0:
                 return {'status':'NEEDS_CLARIFICATION','details':'请输入合法的申购或赎回份数。'}
+            if task['type']=='investment_buy':
+                prof=await client.profile(authorization)
+                own=int(prof.get('riskLevel') or 0)
+                need=int(names[0].get('riskLevel') or 0)
+                if own<need:
+                    return {'status':'NEEDS_CLARIFICATION',
+                            'details':f"你的模拟风险等级是 R{own}，「{names[0]['name']}」是 R{need}，不满足适当性要求；"
+                                      f"请改选风险等级不高于 R{own} 的产品，或先在理财中心重新完成风险测评。"}
         thread=uuid4().hex
         state=await graph.ainvoke({'task':task,'requestId':body.requestId},
                   config={'configurable':{'thread_id':thread}},
