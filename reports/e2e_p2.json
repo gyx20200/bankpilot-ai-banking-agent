@@ -1,0 +1,38 @@
+[
+  {
+    "case": "balance",
+    "http": 200,
+    "status": "COMPLETED",
+    "assistantPersisted": true,
+    "warning": null,
+    "reply": "当时查询的模拟银行账户余额为 ¥10,000.00。以上为当时的模拟银行查询结果，最新状态请重新查询。",
+    "detail": null
+  },
+  {
+    "case": "transactions",
+    "http": 200,
+    "status": "COMPLETED",
+    "assistantPersisted": true,
+    "warning": null,
+    "reply": "已查询0条最近交易记录。以上为当时的模拟银行查询结果，最新状态请重新查询。",
+    "detail": null
+  },
+  {
+    "case": "knowledge",
+    "http": 200,
+    "status": "COMPLETED",
+    "assistantPersisted": true,
+    "warning": null,
+    "reply": "公开金融资料答复：根据《存款保险条例》，存款保险的最高偿付限额为人民币50万元。同一存款人在同一家投保机构的被保险存款账户，本金与利息合并计算，限额以内全额偿付；超出限额部分依法从投保机构清算财产中受",
+    "detail": null
+  },
+  {
+    "case": "transfer",
+    "http": 200,
+    "status": "WAITING_TRANSFER_APPROVAL",
+    "assistantPersisted": true,
+    "warning": null,
+    "reply": "模拟转账订单当时进入待审批状态；当前状态请查询原银行订单。",
+    "detail": null
+  }
+]

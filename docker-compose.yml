@@ -49,6 +49,9 @@ services:
       BANKPILOT_DEMO_OTP_DEBUG_ENABLED: ${BANKPILOT_DEMO_OTP_DEBUG_ENABLED:-true}
       BANKPILOT_DAY7_JOBS_ENABLED: ${BANKPILOT_DAY7_JOBS_ENABLED:-true}
       BANKPILOT_DAY7_INITIAL_BALANCE: ${BANKPILOT_DAY7_INITIAL_BALANCE:-10000.00}
+      # 与 agent-service 共享的可信服务密钥（>=32 字节），用于 Agent 写入助手历史、
+      # 工作流会话与恢复 Claim。两边不一致时助手回复会 fail-closed 不回写历史。
+      BANKPILOT_AGENT_INTERNAL_KEY: ${BANKPILOT_AGENT_INTERNAL_KEY:-bankpilot-demo-internal-key-change-me-0123456789}
     depends_on:
       mysql:
         condition: service_healthy
@@ -64,7 +67,7 @@ services:
       MODEL_API_KEY: ${MODEL_API_KEY:-}
       MODEL_BASE_URL: ${MODEL_BASE_URL:-https://api.deepseek.com}
       MODEL_NAME: ${MODEL_NAME:-deepseek-chat}
-      BANKPILOT_AGENT_INTERNAL_KEY: ${BANKPILOT_AGENT_INTERNAL_KEY:-}
+      BANKPILOT_AGENT_INTERNAL_KEY: ${BANKPILOT_AGENT_INTERNAL_KEY:-bankpilot-demo-internal-key-change-me-0123456789}
       BANKPILOT_CHECKPOINT_MODE: ${BANKPILOT_CHECKPOINT_MODE:-memory}
       # 银行 API：全部指向 compose 内的 Java 服务（容器内不能用 127.0.0.1）
       BANK_API_MODE: java
@@ -83,6 +86,11 @@ services:
       BANK_CARD_CONTROLS_API_BASE: http://banking-backend:8080/api/demo/card-controls
       BANK_LIFE_API_BASE: http://banking-backend:8080/api/demo/life
       BANK_BIRTHDAY_API_BASE: http://banking-backend:8080/api/demo/birthday
+    volumes:
+      # 知识库语料只读挂载；store.py 以 / 为仓库根，语料路径固定为 /knowledge
+      - ./knowledge:/knowledge:ro
+      # Chroma 索引与 BGE 模型缓存，首次问答后重启不必重新下载
+      - rag-cache:/app/.cache
     ports:
       - "${AGENT_PORT:-8000}:8000"
     depends_on:
@@ -115,3 +123,4 @@ services:
 
 volumes:
   mysql-data:
+  rag-cache:
